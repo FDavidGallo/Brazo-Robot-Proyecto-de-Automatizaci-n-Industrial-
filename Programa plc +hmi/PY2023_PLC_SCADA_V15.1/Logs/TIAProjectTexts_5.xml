@@ -1,0 +1,13 @@
+<?xml version="1.0" standalone="no"?>
+<?xml-stylesheet type='text/xsl' href='MassDataHandlerLogFile.xsl'?>
+<LogFile titleName="TIAProjectTexts_5.xml" projectName="G:\Mi unidad\Drive Laureano\3er Año. 2do Cuatrimestre\Proyecto Automatizacion\Documentación\Proyecto TIA Portal\Laureano\Textos\TIAProjectTexts.xlsx" typeText="Type" messageText="Message" timeText="Time">
+  <LogEntry type="Information" dateTime="9:02:00 PM">
+    <Message>Text import started.</Message>
+  </LogEntry>
+  <LogEntry type="Warning" dateTime="9:02:00 PM">
+    <Message>The text in row '2' with internal ID 'SY6Bmi7uZPD1i7B366VoB5EWjmh6iriM23Cp6y5GwPp01u960lUJn3J2wMQGdBFujWyZMXPGhil6z+0WRfLtOeEUQBY7oP2GRwW0XapGHtITI/5arnsw03HRh+toelMjIhVeEgUVMKWj1AWaPTgAyg21I4Xqy4UssWZ4KICv07O/rODsuE+k37VodaXA79VefDd1mFiCxlmTXcaK3cSSCw==' is different in the source project  'HMI_Funciones_Básicas' and the current project 'PY-Auto2023-Lau'.</Message>
+  </LogEntry>
+  <LogEntry type="Warning" dateTime="9:02:00 PM">
+    <Message>Text import completed with warnings.</Message>
+  </LogEntry>
+</LogFile>
