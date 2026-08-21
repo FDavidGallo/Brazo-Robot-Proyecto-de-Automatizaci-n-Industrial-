@@ -1,0 +1,820 @@
+[
+    {
+        "id": "5a88d29c079b1bba",
+        "type": "tab",
+        "label": "Flujo 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "c976475fc1e11772",
+        "type": "ui-base",
+        "name": "My Dashboard",
+        "path": "/dashboard",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "headerContent": "page",
+        "navigationStyle": "default",
+        "titleBarStyle": "default",
+        "showReconnectNotification": true,
+        "notificationDisplayTime": 1,
+        "showDisconnectNotification": true,
+        "allowInstall": false
+    },
+    {
+        "id": "7a4b335b2d980b0a",
+        "type": "ui-theme",
+        "name": "Default Theme",
+        "colors": {
+            "surface": "#ffffff",
+            "primary": "#0094CE",
+            "bgPage": "#eeeeee",
+            "groupBg": "#ffffff",
+            "groupOutline": "#cccccc"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "4px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "dfc20ec5c2eb2cba",
+        "type": "ui-page",
+        "name": "Page 1",
+        "ui": "c976475fc1e11772",
+        "path": "/page1",
+        "icon": "home",
+        "layout": "grid",
+        "theme": "7a4b335b2d980b0a",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": 0,
+                "cols": 3
+            },
+            {
+                "name": "Tablet",
+                "px": 576,
+                "cols": 6
+            },
+            {
+                "name": "Small Desktop",
+                "px": 768,
+                "cols": 9
+            },
+            {
+                "name": "Desktop",
+                "px": 1024,
+                "cols": 12
+            }
+        ],
+        "order": 1,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "1a53bc61515339b9",
+        "type": "ui-group",
+        "name": "Group 1",
+        "page": "dfc20ec5c2eb2cba",
+        "width": 6,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false,
+        "groupType": "default"
+    },
+    {
+        "id": "a66c20a8cbed02e7",
+        "type": "s7comm",
+        "ip": "192.168.0.60",
+        "port": "102",
+        "rack": "0",
+        "slot": "2",
+        "payload": [
+            {
+                "S7_Type": "I",
+                "S7_DBnum": "0",
+                "S7_Datatype": "X",
+                "S7_Offset": "0",
+                "S7_BitOffset": "0",
+                "S7_Quantity": "1",
+                "S7_Name": "I0.0"
+            },
+            {
+                "S7_Type": "M",
+                "S7_DBnum": "0",
+                "S7_Datatype": "W",
+                "S7_Offset": "324",
+                "S7_BitOffset": "0",
+                "S7_Quantity": "1",
+                "S7_Name": "MW324"
+            },
+            {
+                "S7_Type": "M",
+                "S7_DBnum": "0",
+                "S7_Datatype": "W",
+                "S7_Offset": "326",
+                "S7_BitOffset": "0",
+                "S7_Quantity": "1",
+                "S7_Name": "MW326"
+            },
+            {
+                "S7_Type": "M",
+                "S7_DBnum": "0",
+                "S7_Datatype": "W",
+                "S7_Offset": "328",
+                "S7_BitOffset": "0",
+                "S7_Quantity": "1",
+                "S7_Name": "MW328"
+            },
+            {
+                "S7_Type": "M",
+                "S7_DBnum": "0",
+                "S7_Datatype": "W",
+                "S7_Offset": "330",
+                "S7_BitOffset": "0",
+                "S7_Quantity": "1",
+                "S7_Name": "MW330"
+            }
+        ]
+    },
+    {
+        "id": "1b7ed35a11b5faa3",
+        "type": "serial-port",
+        "name": "",
+        "serialport": "COM3",
+        "serialbaud": "115200",
+        "databits": 8,
+        "parity": "none",
+        "stopbits": 1,
+        "waitfor": "",
+        "dtr": "none",
+        "rts": "none",
+        "cts": "none",
+        "dsr": "none",
+        "newline": "\\n",
+        "bin": "false",
+        "out": "char",
+        "addchar": "",
+        "responsetimeout": 10000
+    },
+    {
+        "id": "259dcb009ea2f4af",
+        "type": "serial in",
+        "z": "5a88d29c079b1bba",
+        "name": "",
+        "serial": "1b7ed35a11b5faa3",
+        "x": 110,
+        "y": 140,
+        "wires": [
+            [
+                "ba5f7524ae8d034d",
+                "f53b24c065d2b639"
+            ]
+        ]
+    },
+    {
+        "id": "ba5f7524ae8d034d",
+        "type": "ui-text",
+        "z": "5a88d29c079b1bba",
+        "group": "1a53bc61515339b9",
+        "order": 7,
+        "width": 0,
+        "height": 0,
+        "name": "PEP",
+        "label": "text",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 250,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "041b96c33a88a733",
+        "type": "s7comm read",
+        "z": "5a88d29c079b1bba",
+        "connection": "a66c20a8cbed02e7",
+        "payload": "{\"S7_Type\":\"I\",\"S7_DBnum\":\"0\",\"S7_Datatype\":\"X\",\"S7_Offset\":\"0\",\"S7_BitOffset\":\"0\",\"S7_Quantity\":\"1\",\"S7_Name\":\"I0.0\"}",
+        "s7Name": "I0.0",
+        "topic": "",
+        "name": "",
+        "signalSetted": false,
+        "none": "false",
+        "repeat": "5",
+        "once": false,
+        "x": 120,
+        "y": 340,
+        "wires": [
+            [
+                "b1be8b6eadabf60a"
+            ]
+        ]
+    },
+    {
+        "id": "b1be8b6eadabf60a",
+        "type": "change",
+        "z": "5a88d29c079b1bba",
+        "name": "Extraer valor I0.0",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "payload.value[0]",
+                "tot": "jsonata"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 390,
+        "y": 340,
+        "wires": [
+            [
+                "854b54936fdffa91",
+                "54b84a14411ff9ee"
+            ]
+        ]
+    },
+    {
+        "id": "854b54936fdffa91",
+        "type": "debug",
+        "z": "5a88d29c079b1bba",
+        "name": "Valor I0.0",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 640,
+        "y": 380,
+        "wires": []
+    },
+    {
+        "id": "54b84a14411ff9ee",
+        "type": "ui-text",
+        "z": "5a88d29c079b1bba",
+        "group": "1a53bc61515339b9",
+        "order": 6,
+        "width": 0,
+        "height": 0,
+        "name": "I0.0",
+        "label": "text",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 570,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "028d3a9b98890baa",
+        "type": "ui-text-input",
+        "z": "5a88d29c079b1bba",
+        "group": "1a53bc61515339b9",
+        "name": "",
+        "label": "text",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "topic": "topic",
+        "topicType": "msg",
+        "mode": "text",
+        "tooltip": "",
+        "delay": 300,
+        "passthru": true,
+        "sendOnDelay": false,
+        "sendOnBlur": false,
+        "sendOnEnter": true,
+        "className": "",
+        "clearable": false,
+        "sendOnClear": false,
+        "icon": "",
+        "iconPosition": "left",
+        "iconInnerPosition": "inside",
+        "x": 130,
+        "y": 220,
+        "wires": [
+            [
+                "2cc5c92e19d95791"
+            ]
+        ]
+    },
+    {
+        "id": "2cc5c92e19d95791",
+        "type": "serial out",
+        "z": "5a88d29c079b1bba",
+        "name": "ORF",
+        "serial": "1b7ed35a11b5faa3",
+        "x": 430,
+        "y": 220,
+        "wires": []
+    },
+    {
+        "id": "f53b24c065d2b639",
+        "type": "function",
+        "z": "5a88d29c079b1bba",
+        "name": "Parsear POS y repartir X,Y,Z,G",
+        "func": "let input = msg.payload;\n\nif (typeof input !== \"string\") {\n    node.warn(\"El payload no es un string: \" + JSON.stringify(input));\n    return null;\n}\n\nlet partes = input.split(\",\");\nlet tipo = partes[0];\nlet datos = {};\n\nfor (let i = 1; i < partes.length; i++) {\n    let par = partes[i].split(\":\");\n    if (par.length === 2) {\n        let clave = par[0].trim();\n        let valor = par[1].trim();\n        let numero = Number(valor);\n        datos[clave] = isNaN(numero) ? valor : numero;\n    }\n}\n\n// Un mensaje por variable; el switch+delay de abajo se encarga de mandarlos\n// de a uno, separados en el tiempo, a la escritura S7 correcta\nlet msgX = { payload: { value: [datos.X] }, topic: \"X\" };\nlet msgY = { payload: { value: [datos.Y] }, topic: \"Y\" };\nlet msgZ = { payload: { value: [datos.Z] }, topic: \"Z\" };\nlet msgG = { payload: { value: [datos.G] }, topic: \"G\" };\n\nreturn [[msgX, msgY, msgZ, msgG]];",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 200,
+        "y": 560,
+        "wires": [
+            [
+                "7ccebdbaa5e4dd91"
+            ]
+        ]
+    },
+    {
+        "id": "da2755ef8e7f769e",
+        "type": "switch",
+        "z": "5a88d29c079b1bba",
+        "name": "Enrutar por variable",
+        "property": "topic",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "eq",
+                "v": "X",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "Y",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "Z",
+                "vt": "str"
+            },
+            {
+                "t": "eq",
+                "v": "G",
+                "vt": "str"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 4,
+        "x": 690,
+        "y": 560,
+        "wires": [
+            [
+                "c0c1d95ced32e38f"
+            ],
+            [
+                "9696e169cada0a1e"
+            ],
+            [
+                "50a0eeab18136132"
+            ],
+            [
+                "07a76b4cf55c0492"
+            ]
+        ]
+    },
+    {
+        "id": "c0c1d95ced32e38f",
+        "type": "s7comm write",
+        "z": "5a88d29c079b1bba",
+        "connection": "a66c20a8cbed02e7",
+        "payload": "{\"S7_Type\":\"M\",\"S7_DBnum\":\"0\",\"S7_Datatype\":\"W\",\"S7_Offset\":\"324\",\"S7_BitOffset\":\"0\",\"S7_Quantity\":\"1\",\"S7_Name\":\"MW324\"}",
+        "s7Name": "MW324",
+        "topic": "",
+        "name": "EJE X -> MW324",
+        "signalSetted": false,
+        "x": 970,
+        "y": 420,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "33c9f19fc170fae8",
+        "type": "debug",
+        "z": "5a88d29c079b1bba",
+        "name": "Debug parseo POS",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 460,
+        "y": 660,
+        "wires": []
+    },
+    {
+        "id": "7ccebdbaa5e4dd91",
+        "type": "delay",
+        "z": "5a88d29c079b1bba",
+        "name": "1 escritura cada 250ms",
+        "pauseType": "timed",
+        "timeout": "5",
+        "timeoutUnits": "seconds",
+        "rate": "2",
+        "nbRateUnits": "",
+        "rateUnits": "second",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": true,
+        "allowrate": false,
+        "outputs": 1,
+        "x": 470,
+        "y": 480,
+        "wires": [
+            [
+                "da2755ef8e7f769e",
+                "33c9f19fc170fae8"
+            ]
+        ]
+    },
+    {
+        "id": "9696e169cada0a1e",
+        "type": "s7comm write",
+        "z": "5a88d29c079b1bba",
+        "connection": "a66c20a8cbed02e7",
+        "payload": "{\"S7_Type\":\"M\",\"S7_DBnum\":\"0\",\"S7_Datatype\":\"W\",\"S7_Offset\":\"326\",\"S7_BitOffset\":\"0\",\"S7_Quantity\":\"1\",\"S7_Name\":\"MW326\"}",
+        "s7Name": "MW326",
+        "topic": "",
+        "name": "EJE Y -> MW326",
+        "signalSetted": false,
+        "x": 970,
+        "y": 480,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "50a0eeab18136132",
+        "type": "s7comm write",
+        "z": "5a88d29c079b1bba",
+        "connection": "a66c20a8cbed02e7",
+        "payload": "{\"S7_Type\":\"M\",\"S7_DBnum\":\"0\",\"S7_Datatype\":\"W\",\"S7_Offset\":\"328\",\"S7_BitOffset\":\"0\",\"S7_Quantity\":\"1\",\"S7_Name\":\"MW328\"}",
+        "s7Name": "MW328",
+        "topic": "",
+        "name": "Write Z -> MW328",
+        "signalSetted": false,
+        "x": 970,
+        "y": 540,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "07a76b4cf55c0492",
+        "type": "s7comm write",
+        "z": "5a88d29c079b1bba",
+        "connection": "a66c20a8cbed02e7",
+        "payload": "{\"S7_Type\":\"M\",\"S7_DBnum\":\"0\",\"S7_Datatype\":\"W\",\"S7_Offset\":\"330\",\"S7_BitOffset\":\"0\",\"S7_Quantity\":\"1\",\"S7_Name\":\"MW330\"}",
+        "s7Name": "MW330",
+        "topic": "",
+        "name": "EJE G -> MW330",
+        "signalSetted": false,
+        "x": 970,
+        "y": 600,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "b5ab9aa952acf54a",
+        "type": "s7comm read",
+        "z": "5a88d29c079b1bba",
+        "connection": "a66c20a8cbed02e7",
+        "payload": "{\"S7_Type\":\"M\",\"S7_DBnum\":\"0\",\"S7_Datatype\":\"W\",\"S7_Offset\":\"324\",\"S7_BitOffset\":\"0\",\"S7_Quantity\":\"1\",\"S7_Name\":\"MW324\"}",
+        "s7Name": "MW324",
+        "topic": "",
+        "name": "",
+        "signalSetted": false,
+        "none": "false",
+        "repeat": "1",
+        "once": false,
+        "x": 260,
+        "y": 840,
+        "wires": [
+            [
+                "e89aacbec30e37b9"
+            ]
+        ]
+    },
+    {
+        "id": "e89aacbec30e37b9",
+        "type": "change",
+        "z": "5a88d29c079b1bba",
+        "name": "Extraer valor INT",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "payload.value[0]",
+                "tot": "jsonata"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 470,
+        "y": 840,
+        "wires": [
+            [
+                "f14582300723f6ef"
+            ]
+        ]
+    },
+    {
+        "id": "f14582300723f6ef",
+        "type": "ui-text",
+        "z": "5a88d29c079b1bba",
+        "group": "1a53bc61515339b9",
+        "order": 5,
+        "width": 0,
+        "height": 0,
+        "name": "EJE X",
+        "label": "EJE  X",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 670,
+        "y": 840,
+        "wires": []
+    },
+    {
+        "id": "10f4730e3920ac9e",
+        "type": "s7comm read",
+        "z": "5a88d29c079b1bba",
+        "connection": "a66c20a8cbed02e7",
+        "payload": "{\"S7_Type\":\"M\",\"S7_DBnum\":\"0\",\"S7_Datatype\":\"W\",\"S7_Offset\":\"326\",\"S7_BitOffset\":\"0\",\"S7_Quantity\":\"1\",\"S7_Name\":\"MW326\"}",
+        "s7Name": "MW326",
+        "topic": "",
+        "name": "",
+        "signalSetted": false,
+        "none": "false",
+        "repeat": "1",
+        "once": false,
+        "x": 260,
+        "y": 920,
+        "wires": [
+            [
+                "c94bd512f7847978"
+            ]
+        ]
+    },
+    {
+        "id": "c94bd512f7847978",
+        "type": "change",
+        "z": "5a88d29c079b1bba",
+        "name": "Extraer valor INT",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "payload.value[0]",
+                "tot": "jsonata"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 470,
+        "y": 920,
+        "wires": [
+            [
+                "470f4e71cfbf0baf"
+            ]
+        ]
+    },
+    {
+        "id": "470f4e71cfbf0baf",
+        "type": "ui-text",
+        "z": "5a88d29c079b1bba",
+        "group": "1a53bc61515339b9",
+        "order": 4,
+        "width": 0,
+        "height": 0,
+        "name": "EJE Y",
+        "label": "EJE Y",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 670,
+        "y": 920,
+        "wires": []
+    },
+    {
+        "id": "11d1ec7bf2e03d29",
+        "type": "s7comm read",
+        "z": "5a88d29c079b1bba",
+        "connection": "a66c20a8cbed02e7",
+        "payload": "{\"S7_Type\":\"M\",\"S7_DBnum\":\"0\",\"S7_Datatype\":\"W\",\"S7_Offset\":\"328\",\"S7_BitOffset\":\"0\",\"S7_Quantity\":\"1\",\"S7_Name\":\"MW328\"}",
+        "s7Name": "MW328",
+        "topic": "",
+        "name": "",
+        "signalSetted": false,
+        "none": "false",
+        "repeat": "1",
+        "once": false,
+        "x": 260,
+        "y": 980,
+        "wires": [
+            [
+                "7908a58a63e8b1b3"
+            ]
+        ]
+    },
+    {
+        "id": "7908a58a63e8b1b3",
+        "type": "change",
+        "z": "5a88d29c079b1bba",
+        "name": "Extraer valor INT",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "payload.value[0]",
+                "tot": "jsonata"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 470,
+        "y": 980,
+        "wires": [
+            [
+                "7f36cec36cb1b298"
+            ]
+        ]
+    },
+    {
+        "id": "7f36cec36cb1b298",
+        "type": "ui-text",
+        "z": "5a88d29c079b1bba",
+        "group": "1a53bc61515339b9",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "name": "EJE Z",
+        "label": "EJE Z",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 670,
+        "y": 980,
+        "wires": []
+    },
+    {
+        "id": "010936dc172864c5",
+        "type": "s7comm read",
+        "z": "5a88d29c079b1bba",
+        "connection": "a66c20a8cbed02e7",
+        "payload": "{\"S7_Type\":\"M\",\"S7_DBnum\":\"0\",\"S7_Datatype\":\"W\",\"S7_Offset\":\"330\",\"S7_BitOffset\":\"0\",\"S7_Quantity\":\"1\",\"S7_Name\":\"MW330\"}",
+        "s7Name": "MW330",
+        "topic": "",
+        "name": "",
+        "signalSetted": false,
+        "none": "false",
+        "repeat": "1",
+        "once": false,
+        "x": 260,
+        "y": 1040,
+        "wires": [
+            [
+                "329c3397cfa24ec4"
+            ]
+        ]
+    },
+    {
+        "id": "329c3397cfa24ec4",
+        "type": "change",
+        "z": "5a88d29c079b1bba",
+        "name": "Extraer valor INT",
+        "rules": [
+            {
+                "t": "set",
+                "p": "payload",
+                "pt": "msg",
+                "to": "payload.value[0]",
+                "tot": "jsonata"
+            }
+        ],
+        "action": "",
+        "property": "",
+        "from": "",
+        "to": "",
+        "reg": false,
+        "x": 470,
+        "y": 1040,
+        "wires": [
+            [
+                "9c012bb7c8d8b3d4"
+            ]
+        ]
+    },
+    {
+        "id": "9c012bb7c8d8b3d4",
+        "type": "ui-text",
+        "z": "5a88d29c079b1bba",
+        "group": "1a53bc61515339b9",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "name": "EJE G",
+        "label": "EJE G",
+        "format": "{{msg.payload}}",
+        "layout": "row-spread",
+        "style": false,
+        "font": "",
+        "fontSize": 16,
+        "color": "#717171",
+        "wrapText": false,
+        "className": "",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 670,
+        "y": 1040,
+        "wires": []
+    },
+    {
+        "id": "49d8077be973c033",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "@flowfuse/node-red-dashboard": "1.30.2",
+            "node-red-contrib-s7comm": "1.1.6",
+            "node-red-node-serialport": "2.0.3"
+        }
+    }
+]
