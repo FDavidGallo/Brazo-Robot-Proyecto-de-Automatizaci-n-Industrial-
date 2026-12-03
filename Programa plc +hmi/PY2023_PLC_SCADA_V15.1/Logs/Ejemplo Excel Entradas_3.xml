@@ -1,7 +1,0 @@
-<?xml version="1.0" standalone="no"?>
-<?xml-stylesheet type='text/xsl' href='MassDataHandlerLogFile.xsl'?>
-<LogFile titleName="Ejemplo Excel Entradas_3.xml" projectName="G:\Mi unidad\Drive Laureano\3er Año. 2do Cuatrimestre\Proyecto Automatizacion\Documentación\Proyecto TIA Portal\Laureano\Textos\Ejemplo Excel Entradas.xlsx" typeText="Type" messageText="Message" timeText="Time">
-  <LogEntry type="Error" dateTime="4:42:07 PM">
-    <Message>Error found while loading file G:\Mi unidad\Drive Laureano\3er Año. 2do Cuatrimestre\Proyecto Automatizacion\Documentación\Proyecto TIA Portal\Laureano\Textos\Ejemplo Excel Entradas.xlsx, the file may be in use or read-only.</Message>
-  </LogEntry>
-</LogFile>

@@ -1,0 +1,11 @@
+{
+  "name": "brazo-robot-nodered",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Node-RED del brazo robot (PLC por s7comm + Arduino por Serial)",
+  "dependencies": {
+    "@flowfuse/node-red-dashboard": "^1.37.0",
+    "node-red-contrib-s7comm": "1.1.6",
+    "node-red-node-serialport": "^2.0.3"
+  }
+}

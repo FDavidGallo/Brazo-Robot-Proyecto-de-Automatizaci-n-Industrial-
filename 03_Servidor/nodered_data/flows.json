@@ -1,0 +1,933 @@
+[
+    {
+        "id": "rb_tab",
+        "type": "tab",
+        "label": "Brazo robótico",
+        "disabled": false,
+        "info": "Dashboard en /robot/brazo. COM9 @115200: deshabilita otros flujos que usen el mismo puerto. PLC_1 por s7comm (192.168.0.60, rack 0, slot 2). El nodo 'Cerebro PLC-Arduino' traduce las ordenes del PLC (CmdId) al Serial."
+    },
+    {
+        "id": "rb_serial_in",
+        "type": "serial in",
+        "z": "rb_tab",
+        "name": "Arduino",
+        "serial": "rb_serial_cfg",
+        "x": 110,
+        "y": 120,
+        "wires": [
+            [
+                "rb_parse"
+            ]
+        ]
+    },
+    {
+        "id": "rb_parse",
+        "type": "function",
+        "z": "rb_tab",
+        "name": "Parsear líneas",
+        "func": "// Parsea cada línea que manda el Arduino y la convierte en un mensaje estructurado\nconst raw = String(msg.payload).replace(/\\r/g, '').trim();\nif (!raw) return null;\n\nif (raw.startsWith('POS,')) {\n    const m = raw.match(/X:(-?\\d+),Y:(-?\\d+),Z:(-?\\d+),G:(-?\\d+)/);\n    if (!m) return null;\n    return { payload: { type: 'pos', x: +m[1], y: +m[2], z: +m[3], g: +m[4] } };\n}\nif (raw === 'GARRA,CERRADA' || raw === 'GARRA,ABIERTA') {\n    return { payload: { type: 'garra', cerrada: raw === 'GARRA,CERRADA' } };\n}\nreturn { payload: { type: 'log', text: raw } };",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 300,
+        "y": 120,
+        "wires": [
+            [
+                "rb_ui",
+                "rb_brain",
+                "rb_hist"
+            ]
+        ]
+    },
+    {
+        "id": "rb_ui",
+        "type": "ui-template",
+        "z": "rb_tab",
+        "group": "rb_group",
+        "page": "",
+        "ui": "",
+        "name": "Vista del brazo",
+        "order": 1,
+        "width": 12,
+        "height": 0,
+        "head": "",
+        "format": "<template>\n  <div class=\"rb-root\">\n\n    <div class=\"rb-top\">\n      <h2 class=\"rb-title\">Brazo cartesiano · posición en vivo</h2>\n      <div class=\"rb-chips\">\n        <span class=\"rb-chip\" :class=\"conectado ? 'ok' : 'off'\">{{ conectado ? 'Recibiendo posición' : 'Sin datos del brazo' }}</span>\n        <span class=\"rb-chip\" :class=\"garraCerrada ? 'warn' : 'ok'\">Garra {{ garraCerrada ? 'cerrada' : 'abierta' }}</span>\n        <span v-if=\"alarmaEje\" class=\"rb-chip alarm\">Final de carrera {{ alarmaEje }}</span>\n      </div>\n    </div>\n\n    <div class=\"rb-views\" :class=\"{ stale: !conectado }\">\n\n      <!-- ===================== VISTA SUPERIOR (PLANTA) ===================== -->\n      <figure class=\"rb-fig\">\n        <svg viewBox=\"0 0 450 372\" class=\"rb-svg\" role=\"img\" aria-label=\"Vista superior del brazo\">\n          <defs>\n            <pattern id=\"rb-grid\" width=\"20\" height=\"20\" patternUnits=\"userSpaceOnUse\">\n              <path d=\"M20 0H0V20\" fill=\"none\" stroke=\"#dde3ea\" stroke-width=\"1\"/>\n            </pattern>\n            <pattern id=\"rb-chain\" width=\"36\" height=\"14\" patternUnits=\"userSpaceOnUse\">\n              <rect width=\"36\" height=\"14\" fill=\"#26282c\"/>\n              <rect x=\"4\" y=\"9\" width=\"28\" height=\"3\" fill=\"#3d4047\"/>\n            </pattern>\n          </defs>\n          <rect width=\"450\" height=\"372\" fill=\"url(#rb-grid)\"/>\n\n          <!-- bastidor fijo: cadenas portacables y rieles laterales -->\n          <rect x=\"12\" y=\"26\" width=\"36\" height=\"292\" fill=\"url(#rb-chain)\" stroke=\"#111\"/>\n          <rect x=\"372\" y=\"26\" width=\"36\" height=\"292\" fill=\"url(#rb-chain)\" stroke=\"#111\"/>\n          <rect x=\"56\" y=\"30\" width=\"6\" height=\"288\" fill=\"#555960\"/>\n          <rect x=\"358\" y=\"30\" width=\"6\" height=\"288\" fill=\"#555960\"/>\n          <rect x=\"56\" y=\"196\" width=\"308\" height=\"6\" fill=\"#555960\"/>\n          <rect x=\"48\" y=\"318\" width=\"324\" height=\"14\" fill=\"#1d1f23\"/>\n\n          <!-- guía de posición (magenta) -->\n          <line :x1=\"cx\" :x2=\"cx\" :y1=\"tipY + 40\" y2=\"346\" stroke=\"#0b7285\" stroke-width=\"1\" stroke-dasharray=\"3 3\"/>\n          <line x1=\"64\" x2=\"356\" :y1=\"tipY + 14\" :y2=\"tipY + 14\" stroke=\"#0b7285\" stroke-width=\"1\" stroke-dasharray=\"3 3\" opacity=\".55\"/>\n\n          <!-- puente (se mueve en profundidad) -->\n          <g :transform=\"`translate(0 ${by})`\">\n            <rect x=\"48\" y=\"0\" width=\"324\" height=\"26\" fill=\"#1d1f23\" stroke=\"#111\"/>\n            <g fill=\"#3d4047\">\n              <rect v-for=\"i in 4\" :key=\"'l'+i\" :x=\"60 + i*24\" y=\"6\" width=\"6\" height=\"14\"/>\n              <rect v-for=\"i in 4\" :key=\"'r'+i\" :x=\"262 + i*24\" y=\"6\" width=\"6\" height=\"14\"/>\n            </g>\n\n            <!-- carro (se mueve en lateral) -->\n            <g :transform=\"`translate(${cx} 0)`\">\n              <!-- brazo: vástago azul + camisa negra -->\n              <rect x=\"-10\" y=\"30\" width=\"20\" :height=\"rodLen\" fill=\"#1e63e9\"/>\n              <rect x=\"-10\" :y=\"30 + rodLen - 14\" width=\"20\" height=\"14\" fill=\"#1648b0\"/>\n              <rect x=\"-15\" y=\"26\" width=\"30\" height=\"46\" fill=\"#1d1f23\" stroke=\"#111\"/>\n\n              <!-- cuerpo del carro + sensores verdes -->\n              <rect x=\"-40\" y=\"-2\" width=\"10\" height=\"30\" fill=\"#2fae5c\"/>\n              <rect x=\"30\" y=\"-2\" width=\"10\" height=\"30\" fill=\"#2fae5c\"/>\n              <rect x=\"-34\" y=\"-8\" width=\"68\" height=\"40\" rx=\"2\" fill=\"#2a2d33\" stroke=\"#111\"/>\n              <circle cx=\"0\" cy=\"12\" r=\"22\" fill=\"none\" stroke=\"#ee7a1a\" stroke-width=\"3\"/>\n              <circle cx=\"0\" cy=\"12\" r=\"16\" fill=\"none\" stroke=\"#ee7a1a\" stroke-width=\"3\"/>\n              <circle cx=\"0\" cy=\"12\" r=\"9\" fill=\"#0f1012\" stroke=\"#555\"/>\n\n              <!-- garra vista desde arriba -->\n              <g :transform=\"`translate(0 ${30 + rodLen}) ${modoG === 'yaw' ? 'rotate(' + angG + ')' : ''}`\">\n                <!-- placa de montaje y cuerpo -->\n                <rect x=\"-13\" y=\"-3\" width=\"26\" height=\"9\" rx=\"1.5\" fill=\"#6f747c\" stroke=\"#2b2e33\"/>\n                <rect x=\"-25\" y=\"4\" width=\"50\" height=\"22\" rx=\"4\" fill=\"#aeb3bb\" stroke=\"#4a4e55\" stroke-width=\"1.5\"/>\n                <rect x=\"-25\" y=\"4\" width=\"50\" height=\"6\" rx=\"3\" fill=\"#c9cdd4\"/>\n                <circle cx=\"-17\" cy=\"17\" r=\"2.6\" fill=\"#6f747c\"/>\n                <circle cx=\"17\" cy=\"17\" r=\"2.6\" fill=\"#6f747c\"/>\n                <rect x=\"-7\" y=\"12\" width=\"14\" height=\"9\" rx=\"1.5\" fill=\"#8a8f98\" stroke=\"#4a4e55\"/>\n                <!-- dedos (gruesos, con contorno y almohadilla) -->\n                <g :transform=\"`scale(${modoG === 'roll' ? Math.max(0.3, cosA) : 1} 1)`\">\n                  <g transform=\"translate(-15 24)\">\n                    <g :transform=\"`rotate(${d.a})`\">\n                      <path d=\"M0 0 L-1 20 L8 38\" fill=\"none\" stroke=\"#2b2e33\" stroke-width=\"15\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n                      <path d=\"M0 0 L-1 20 L8 38\" fill=\"none\" stroke=\"#9aa0a9\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n                      <path d=\"M5 33 L9 40\" fill=\"none\" stroke=\"#ee7a1a\" stroke-width=\"5\" stroke-linecap=\"round\"/>\n                    </g>\n                  </g>\n                  <g transform=\"translate(15 24)\">\n                    <g :transform=\"`rotate(${-d.a})`\">\n                      <path d=\"M0 0 L1 20 L-8 38\" fill=\"none\" stroke=\"#2b2e33\" stroke-width=\"15\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n                      <path d=\"M0 0 L1 20 L-8 38\" fill=\"none\" stroke=\"#9aa0a9\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n                      <path d=\"M-5 33 L-9 40\" fill=\"none\" stroke=\"#ee7a1a\" stroke-width=\"5\" stroke-linecap=\"round\"/>\n                    </g>\n                  </g>\n                </g>\n              </g>\n            </g>\n          </g>\n\n          <text :x=\"cx + 34\" :y=\"tipY + 26\" font-size=\"12\" fill=\"#0b7285\" stroke=\"#fff\" stroke-width=\"3\" paint-order=\"stroke\">G {{ angTxt }}</text>\n\n          <!-- regla lateral (abajo) -->\n          <line x1=\"90\" x2=\"330\" y1=\"352\" y2=\"352\" stroke=\"#5d6470\"/>\n          <g stroke=\"#5d6470\"><line v-for=\"i in 5\" :key=\"'t'+i\" :x1=\"90 + (i-1)*60\" :x2=\"90 + (i-1)*60\" y1=\"349\" y2=\"355\"/></g>\n          <path :d=\"`M${cx} 347 l-5 9 h10 z`\" fill=\"#0b7285\"/>\n          <text :x=\"cx\" y=\"369\" text-anchor=\"middle\" font-size=\"12\" fill=\"#0b7285\" stroke=\"#fff\" stroke-width=\"3\" paint-order=\"stroke\">{{ latName }} {{ Math.round(lat) }}%</text>\n\n          <!-- regla de profundidad (derecha) -->\n          <line x1=\"430\" x2=\"430\" y1=\"28\" y2=\"88\" stroke=\"#5d6470\"/>\n          <g stroke=\"#5d6470\"><line v-for=\"i in 5\" :key=\"'d'+i\" x1=\"427\" x2=\"433\" :y1=\"28 + (i-1)*15\" :y2=\"28 + (i-1)*15\"/></g>\n          <path :d=\"`M431 ${by} l9 -5 v10 z`\" fill=\"#0b7285\"/>\n          <text x=\"446\" y=\"114\" text-anchor=\"end\" font-size=\"12\" fill=\"#0b7285\" stroke=\"#fff\" stroke-width=\"3\" paint-order=\"stroke\">{{ depName }} {{ Math.round(dep) }}%</text>\n        </svg>\n        <figcaption>Vista superior (planta) · {{ latName }} lateral, {{ depName }} profundidad</figcaption>\n      </figure>\n\n      <!-- ===================== VISTA LATERAL (COSTADO IZQUIERDO) ===================== -->\n      <figure class=\"rb-fig\">\n        <svg viewBox=\"0 0 480 340\" class=\"rb-svg\" role=\"img\" aria-label=\"Vista lateral del brazo\">\n          <rect width=\"480\" height=\"340\" fill=\"url(#rb-grid)\"/>\n\n          <!-- riel base -->\n          <rect x=\"14\" y=\"282\" width=\"442\" height=\"20\" fill=\"#1d1f23\"/>\n          <rect x=\"14\" y=\"282\" width=\"442\" height=\"3\" fill=\"#5a5e66\"/>\n\n          <!-- guías de posición -->\n          <line :x1=\"colX + 22\" :x2=\"colX + 22\" :y1=\"zc\" y2=\"313\" stroke=\"#0b7285\" stroke-width=\"1\" stroke-dasharray=\"3 3\" opacity=\".55\"/>\n          <line x1=\"16\" x2=\"458\" :y1=\"zc\" :y2=\"zc\" stroke=\"#0b7285\" stroke-width=\"1\" stroke-dasharray=\"3 3\" opacity=\".55\"/>\n\n          <!-- columna (se mueve en profundidad) -->\n          <g :transform=\"`translate(${colX} 0)`\">\n            <rect x=\"-10\" y=\"268\" width=\"64\" height=\"14\" fill=\"#2a2d33\" stroke=\"#111\"/>\n            <rect x=\"0\" y=\"40\" width=\"44\" height=\"228\" fill=\"#1d1f23\" stroke=\"#111\"/>\n            <rect x=\"0\" y=\"30\" width=\"44\" height=\"10\" fill=\"#2a2d33\" stroke=\"#111\"/>\n            <rect x=\"6\" y=\"46\" width=\"3\" height=\"216\" fill=\"#555960\"/>\n            <rect x=\"35\" y=\"46\" width=\"3\" height=\"216\" fill=\"#555960\"/>\n            <rect x=\"44\" y=\"40\" width=\"9\" height=\"200\" fill=\"#ee7a1a\"/>\n            <g stroke=\"#7a3b08\"><line v-for=\"i in 19\" :key=\"'c'+i\" x1=\"44\" x2=\"53\" :y1=\"40 + i*10\" :y2=\"40 + i*10\"/></g>\n          </g>\n\n          <!-- carro Z (sube y baja) + brazo -->\n          <rect :x=\"armX0 - 6\" :y=\"zc - 6\" width=\"128\" height=\"12\" fill=\"#1e63e9\"/>\n          <rect :x=\"armX0 + 112\" :y=\"zc - 6\" width=\"10\" height=\"12\" fill=\"#1648b0\"/>\n          <rect :x=\"colX + 40\" :y=\"zc - 26\" width=\"38\" height=\"52\" rx=\"2\" fill=\"#2a2d33\" stroke=\"#111\"/>\n          <rect :x=\"colX + 40\" :y=\"zc - 26\" width=\"6\" height=\"12\" fill=\"#2fae5c\"/>\n          <rect :x=\"colX + 40\" :y=\"zc + 14\" width=\"6\" height=\"12\" fill=\"#2fae5c\"/>\n          <rect :x=\"armX0\" :y=\"zc - 9\" width=\"40\" height=\"18\" fill=\"#1d1f23\" stroke=\"#111\"/>\n\n          <!-- garra vista de costado -->\n          <g :transform=\"`translate(${tipX} ${zc}) ${modoG === 'yaw' ? 'scale(' + Math.max(0.2, cosA) + ' 1)' : ''}`\">\n            <rect x=\"0\" y=\"-4\" width=\"12\" height=\"8\" fill=\"#8a8f98\"/>\n            <rect x=\"12\" y=\"-17\" width=\"20\" height=\"34\" fill=\"#aeb3bb\" stroke=\"#555\"/>\n            <g :transform=\"`scale(1 ${modoG === 'roll' ? Math.max(0.12, sinA) : 1})`\">\n              <g transform=\"translate(32 -11)\">\n                <g :transform=\"`rotate(${-d.a})`\">\n                  <path d=\"M0 0 L16 0 L24 8\" fill=\"none\" stroke=\"#8a8f98\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n                </g>\n              </g>\n              <g transform=\"translate(32 11)\">\n                <g :transform=\"`rotate(${d.a})`\">\n                  <path d=\"M0 0 L16 0 L24 -8\" fill=\"none\" stroke=\"#8a8f98\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n                </g>\n              </g>\n            </g>\n          </g>\n\n          <text :x=\"tipX + 8\" :y=\"zc - 30\" font-size=\"12\" fill=\"#0b7285\" stroke=\"#fff\" stroke-width=\"3\" paint-order=\"stroke\">G {{ angTxt }}</text>\n\n          <!-- regla vertical (Z) -->\n          <line x1=\"462\" x2=\"462\" y1=\"68\" y2=\"238\" stroke=\"#5d6470\"/>\n          <g stroke=\"#5d6470\"><line v-for=\"i in 5\" :key=\"'z'+i\" x1=\"459\" x2=\"465\" :y1=\"238 - (i-1)*42.5\" :y2=\"238 - (i-1)*42.5\"/></g>\n          <path :d=\"`M461 ${zc} l-9 -5 v10 z`\" fill=\"#0b7285\"/>\n          <text x=\"474\" y=\"56\" text-anchor=\"end\" font-size=\"12\" fill=\"#0b7285\" stroke=\"#fff\" stroke-width=\"3\" paint-order=\"stroke\">Z {{ Math.round(vz) }}%</text>\n\n          <!-- regla de profundidad (abajo) -->\n          <line x1=\"62\" x2=\"142\" y1=\"318\" y2=\"318\" stroke=\"#5d6470\"/>\n          <g stroke=\"#5d6470\"><line v-for=\"i in 5\" :key=\"'p'+i\" :x1=\"62 + (i-1)*20\" :x2=\"62 + (i-1)*20\" y1=\"315\" y2=\"321\"/></g>\n          <path :d=\"`M${colX + 22} 313 l-5 9 h10 z`\" fill=\"#0b7285\"/>\n          <text :x=\"colX + 22\" y=\"337\" text-anchor=\"middle\" font-size=\"12\" fill=\"#0b7285\" stroke=\"#fff\" stroke-width=\"3\" paint-order=\"stroke\">{{ depName }} {{ Math.round(dep) }}%</text>\n        </svg>\n        <figcaption>Vista lateral (costado izquierdo) · {{ depName }} avance, Z altura</figcaption>\n      </figure>\n\n      <!-- ===================== ÁNGULO DE LA GARRA ===================== -->\n      <figure class=\"rb-fig rb-dial\">\n        <svg viewBox=\"0 0 200 224\" class=\"rb-svg\" role=\"img\" aria-label=\"Ángulo de la garra\">\n          <rect width=\"200\" height=\"224\" fill=\"url(#rb-grid)\"/>\n          <circle cx=\"100\" cy=\"100\" r=\"72\" fill=\"#fff\" stroke=\"#cfd5dd\"/>\n          <g stroke=\"#9aa3af\">\n            <line v-for=\"t in ticks\" :key=\"t.k\" :x1=\"t.x1\" :y1=\"t.y1\" :x2=\"t.x2\" :y2=\"t.y2\" :stroke-width=\"t.w\"/>\n          </g>\n          <line v-if=\"modoG === 'roll'\" x1=\"34\" x2=\"166\" y1=\"100\" y2=\"100\" stroke=\"#9aa3af\" stroke-dasharray=\"3 3\"/>\n          <line v-else x1=\"100\" x2=\"100\" y1=\"34\" y2=\"166\" stroke=\"#9aa3af\" stroke-dasharray=\"3 3\"/>\n\n          <g :transform=\"`translate(100 100) rotate(${angG})`\">\n            <circle v-if=\"modoG === 'roll'\" cx=\"72\" cy=\"0\" r=\"5\" fill=\"#0b7285\"/>\n            <circle v-else cx=\"0\" cy=\"-72\" r=\"5\" fill=\"#0b7285\"/>\n\n            <g v-if=\"modoG === 'roll'\">\n              <rect :x=\"gapH\" y=\"-20\" width=\"14\" height=\"40\" fill=\"#8a8f98\" stroke=\"#555\"/>\n              <rect :x=\"-gapH - 14\" y=\"-20\" width=\"14\" height=\"40\" fill=\"#8a8f98\" stroke=\"#555\"/>\n              <circle r=\"9\" fill=\"#aeb3bb\" stroke=\"#555\"/>\n            </g>\n            <g v-else>\n              <line x1=\"0\" y1=\"26\" x2=\"0\" y2=\"-24\" stroke=\"#aeb3bb\" stroke-width=\"12\" stroke-linecap=\"round\"/>\n              <path :d=\"`M${-gapH} -24 L${-gapH} -56`\" fill=\"none\" stroke=\"#8a8f98\" stroke-width=\"7\" stroke-linecap=\"round\"/>\n              <path :d=\"`M${gapH} -24 L${gapH} -56`\" fill=\"none\" stroke=\"#8a8f98\" stroke-width=\"7\" stroke-linecap=\"round\"/>\n            </g>\n          </g>\n          <text x=\"100\" y=\"208\" text-anchor=\"middle\" font-size=\"22\" font-weight=\"600\" fill=\"#0b7285\" stroke=\"#fff\" stroke-width=\"3\" paint-order=\"stroke\">{{ angTxt }}</text>\n        </svg>\n        <figcaption>{{ modoG === 'roll' ? 'Garra · vista frontal (giro sobre el eje del brazo)' : 'Garra · vista superior (giro vertical)' }} · G 50 % = 0°</figcaption>\n      </figure>\n    </div>\n\n    <!-- ===================== EJES / CONTROL ===================== -->\n    <div class=\"rb-panels\">\n\n      <section class=\"rb-sec\">\n        <h3>Ejes</h3>\n        <div v-for=\"ax in ejes\" :key=\"ax.k\" class=\"rb-axis\">\n          <div class=\"rb-axname\"><b>{{ ax.k }}</b><span>{{ ax.desc }}</span></div>\n          <div class=\"rb-bar\"><i :style=\"{ width: Math.max(0, Math.min(100, d[ax.c])) + '%' }\"></i></div>\n          <div class=\"rb-val\">{{ ax.c === 'g' ? angTxt : Math.round(d[ax.c]) + '%' }}</div>\n          <div class=\"rb-jog\">\n            <button class=\"rb-btn hold\" :title=\"'Mantener para mover ' + ax.k + '-'\"\n              @pointerdown.prevent=\"jogStart(ax.k, '-')\" @pointerup=\"jogStop\" @pointerleave=\"jogStop\" @pointercancel=\"jogStop\">−</button>\n            <button class=\"rb-btn hold\" :title=\"'Mantener para mover ' + ax.k + '+'\"\n              @pointerdown.prevent=\"jogStart(ax.k, '+')\" @pointerup=\"jogStop\" @pointerleave=\"jogStop\" @pointercancel=\"jogStop\">+</button>\n          </div>\n        </div>\n        <div class=\"rb-row\">\n          <button class=\"rb-btn\" @click=\"cmd('G_A')\">Abrir garra</button>\n          <button class=\"rb-btn\" @click=\"cmd('G_C')\">Cerrar garra</button>\n          <button class=\"rb-btn\" @click=\"cmd('H')\">Home</button>\n          <button class=\"rb-btn\" @click=\"cmd('ND')\">Parar jog</button>\n          <button class=\"rb-btn bad\" title=\"Salir de la pausa por final de carrera\" @click=\"cmd('REARME')\">Rearmar</button>\n        </div>\n      </section>\n\n      <section class=\"rb-sec\">\n        <h3>Ir a posición (0–100 %)</h3>\n        <div class=\"rb-goto\">\n          <label v-for=\"k in ['x','y','z','g']\" :key=\"k\">{{ k.toUpperCase() }}\n            <input type=\"number\" min=\"0\" max=\"100\" step=\"1\" v-model.number=\"ir[k]\" @keyup.enter=\"irA\"/>\n          </label>\n        </div>\n        <div class=\"rb-row\">\n          <button class=\"rb-btn pri\" @click=\"irA\">Ir</button>\n          <button class=\"rb-btn\" @click=\"tomarActual\">Copiar posición actual</button>\n        </div>\n\n        <h3>Programas</h3>\n        <div class=\"rb-row\">\n          <button v-for=\"n in 3\" :key=\"n\" class=\"rb-btn\" :class=\"{ sel: prog === n }\" @click=\"cmd('P' + n)\">\n            P{{ n }}<small v-if=\"trayectorias[n-1] !== null\"> · {{ trayectorias[n-1] }} pts</small>\n          </button>\n        </div>\n        <div class=\"rb-row\">\n          <button class=\"rb-btn\" @click=\"cmd('SAVE')\">Guardar punto</button>\n          <button class=\"rb-btn\" @click=\"cmd('E_S')\">Nueva parte</button>\n          <button class=\"rb-btn pri\" @click=\"cmd('RUN')\">Ejecutar / reanudar</button>\n          <button class=\"rb-btn\" @click=\"cmd('BP')\">Pausa</button>\n        </div>\n        <div class=\"rb-row\">\n          <button class=\"rb-btn\" @click=\"cmd('BU_T')\">Borrar último punto</button>\n          <button class=\"rb-btn bad\" @click=\"borrarPrograma\">Borrar programa</button>\n        </div>\n      </section>\n\n      <section class=\"rb-sec\">\n        <h3>Comando manual y registro</h3>\n        <div class=\"rb-row\">\n          <input class=\"rb-text\" v-model=\"manual\" placeholder=\"ej: X=40;Y=60\" @keyup.enter=\"enviarManual\"/>\n          <button class=\"rb-btn\" @click=\"enviarManual\">Enviar</button>\n        </div>\n        <ul class=\"rb-log\">\n          <li v-for=\"(l, i) in log.slice(0, 8)\" :key=\"l.id\"><time>{{ l.t }}</time> {{ l.m }}</li>\n          <li v-if=\"!log.length\" class=\"mut\">Sin mensajes todavía.</li>\n        </ul>\n\n        <details class=\"rb-cal\">\n          <summary>Calibrar orientación de la vista</summary>\n          <label><input type=\"checkbox\" v-model=\"swapXY\" @change=\"guardarCfg\"/> Intercambiar X ↔ Y (lateral/profundidad)</label>\n          <label><input type=\"checkbox\" v-model=\"invX\" @change=\"guardarCfg\"/> Invertir X</label>\n          <label><input type=\"checkbox\" v-model=\"invY\" @change=\"guardarCfg\"/> Invertir Y</label>\n          <label><input type=\"checkbox\" v-model=\"invZ\" @change=\"guardarCfg\"/> Invertir Z</label>\n          <label><input type=\"checkbox\" v-model=\"invG\" @change=\"guardarCfg\"/> Invertir G (sentido del ángulo)</label>\n          <label>Giro de la garra\n            <select v-model=\"modoG\" @change=\"guardarCfg\">\n              <option value=\"roll\">sobre el eje del brazo</option>\n              <option value=\"yaw\">vertical (vista superior)</option>\n            </select>\n          </label>\n          <label>Rango de G: ± <input class=\"rb-num\" type=\"number\" min=\"10\" max=\"360\" v-model.number=\"rangoG\" @change=\"guardarCfg\"/> °</label>\n        </details>\n      </section>\n    </div>\n  </div>\n</template>\n\n<script>\nexport default {\n  data() {\n    return {\n      d: { x: 0, y: 0, z: 0, g: 0, a: 22 },   // valores mostrados (suavizados)\n      t: { x: 0, y: 0, z: 0, g: 0 },          // último POS recibido (objetivo)\n      garraCerrada: false,\n      conectado: false,\n      ultimoPos: 0,\n      alarmaEje: '',\n      alarmaTs: 0,\n      log: [],\n      logId: 0,\n      prog: 0,\n      trayectorias: [null, null, null],\n      swapXY: false, invX: false, invY: false, invZ: false, invG: false,\n      modoG: 'roll', rangoG: 90,\n      ir: { x: 50, y: 50, z: 50, g: 50 },\n      manual: '',\n      jogActivo: false,\n      raf: 0, tPrev: 0, timer: 0,\n      reducido: false\n    }\n  },\n\n  computed: {\n    // valores por eje de firmware, ya con inversión aplicada (0..100)\n    vx() { return this.pct(this.invX ? 100 - this.d.x : this.d.x) },\n    vy() { return this.pct(this.invY ? 100 - this.d.y : this.d.y) },\n    vz() { return this.pct(this.invZ ? 100 - this.d.z : this.d.z) },\n    vg() { return this.pct(this.invG ? 100 - this.d.g : this.d.g) },\n    // lateral = recorrido del carro sobre el puente; dep = recorrido en profundidad\n    lat() { return this.swapXY ? this.vy : this.vx },\n    dep() { return this.swapXY ? this.vx : this.vy },\n    latName() { return this.swapXY ? 'Y' : 'X' },\n    depName() { return this.swapXY ? 'X' : 'Y' },\n\n    // ---- ángulo de la garra: G 50 % = 0°, 0 % = -rango, 100 % = +rango\n    angG() { return (this.vg - 50) / 50 * (Number(this.rangoG) || 90) },\n    angTxt() { const a = Math.round(this.angG); return (a > 0 ? '+' : '') + a + '°' },\n    cosA() { return Math.abs(Math.cos(this.angG * Math.PI / 180)) },\n    sinA() { return Math.abs(Math.sin(this.angG * Math.PI / 180)) },\n    gapH() { return 8 + Math.max(0, Math.min(1, (this.d.a - 2) / 20)) * 22 },\n    ticks() {\n      const out = []\n      for (let i = 0; i < 12; i++) {\n        const a = i * 30 * Math.PI / 180, big = i % 3 === 0\n        const r1 = big ? 60 : 66, r2 = 72\n        out.push({ k: i, x1: 100 + r1 * Math.cos(a), y1: 100 + r1 * Math.sin(a), x2: 100 + r2 * Math.cos(a), y2: 100 + r2 * Math.sin(a), w: big ? 2 : 1 })\n      }\n      return out\n    },\n\n    // ---- planta\n    cx() { return 90 + this.lat * 2.4 },\n    by() { return 28 + this.dep * 0.6 },\n    rodLen() { return 80 },\n    tipY() { return this.by + 30 + this.rodLen },\n\n    // ---- lateral\n    colX() { return 40 + this.dep * 0.8 },\n    zc() { return 238 - this.vz * 1.7 },\n    armX0() { return this.colX + 74 },\n    tipX() { return this.armX0 + 122 },\n\n    ejes() {\n      return [\n        { k: 'X', c: 'x', desc: this.swapXY ? 'profundidad' : 'lateral' },\n        { k: 'Y', c: 'y', desc: this.swapXY ? 'lateral' : 'profundidad' },\n        { k: 'Z', c: 'z', desc: 'vertical' },\n        { k: 'G', c: 'g', desc: 'ángulo de garra' }\n      ]\n    }\n  },\n\n  mounted() {\n    this.cargarCfg()\n    this.reducido = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)\n    this.$socket.on('msg-input:' + this.id, this.onMsg)\n    this.raf = requestAnimationFrame(this.tick)\n    this.timer = setInterval(() => {\n      const ahora = Date.now()\n      this.conectado = (ahora - this.ultimoPos) < 2000\n      if (this.alarmaEje && ahora - this.alarmaTs > 1500) this.alarmaEje = ''\n    }, 400)\n  },\n\n  unmounted() {\n    if (this.$socket) this.$socket.off('msg-input:' + this.id)\n    cancelAnimationFrame(this.raf)\n    clearInterval(this.timer)\n    this.jogStop()\n  },\n\n  methods: {\n    pct(v) { return Math.max(0, Math.min(100, v)) },\n\n    // ---------- recepción desde Node-RED ----------\n    onMsg(msg) {\n      const p = msg && msg.payload\n      if (!p || typeof p !== 'object') return\n      if (p.type === 'pos') {\n        this.t.x = this.pct(p.x); this.t.y = this.pct(p.y)\n        this.t.z = this.pct(p.z); this.t.g = this.pct(p.g)\n        this.ultimoPos = Date.now()\n        this.conectado = true\n      } else if (p.type === 'garra') {\n        this.garraCerrada = !!p.cerrada\n      } else if (p.type === 'log') {\n        this.procesarTexto(String(p.text))\n      }\n    },\n\n    procesarTexto(txt) {\n      const alarmas = { '24': 'X', '25': 'Y', '26': 'Z' }\n      if (alarmas[txt]) { this.alarmaEje = alarmas[txt]; this.alarmaTs = Date.now(); return }\n\n      let m = txt.match(/^P([123])_(\\d+)$/)\n      if (m) { this.trayectorias.splice(+m[1] - 1, 1, +m[2]); return }\n      m = txt.match(/^Programa actual:\\s*(\\d+)/)\n      if (m) { this.prog = +m[1] + 1 }\n\n      const nombres = {\n        '23': 'Home: moviendo a posición inicial',\n        '9': 'Punto guardado',\n        '4': 'Programa finalizado',\n        '5': 'Programa borrado',\n        '7': 'Último punto eliminado',\n        'REARMADO': 'Rearmado: sacá el eje del final de carrera con jog (8 s)',\n        'ERR_PAUSADO': 'Orden rechazada: el brazo está pausado (Rearmar)',\n        'ERR_GOTO': 'Posición mal formada',\n        'GOTO_OK': 'Yendo a la posición'\n      }\n      this.agregarLog(nombres[txt] || txt)\n    },\n\n    agregarLog(m) {\n      const h = new Date()\n      const t = [h.getHours(), h.getMinutes(), h.getSeconds()].map(n => String(n).padStart(2, '0')).join(':')\n      this.log.unshift({ id: ++this.logId, t, m })\n      if (this.log.length > 30) this.log.pop()\n    },\n\n    // ---------- animación suave entre muestras ----------\n    tick(now) {\n      const dt = Math.min(0.1, (now - (this.tPrev || now)) / 1000)\n      this.tPrev = now\n      const k = this.reducido ? 1 : 1 - Math.exp(-dt * 9)\n      for (const c of ['x', 'y', 'z', 'g']) this.d[c] += (this.t[c] - this.d[c]) * k\n      const ta = this.garraCerrada ? 2 : 22\n      this.d.a += (ta - this.d.a) * (this.reducido ? 1 : 1 - Math.exp(-dt * 7))\n      this.raf = requestAnimationFrame(this.tick)\n    },\n\n    // ---------- envío de comandos ----------\n    cmd(c) { this.send({ payload: c }) },\n\n    jogStart(eje, dir) {\n      this.jogActivo = true\n      this.cmd(eje + dir)\n    },\n    jogStop() {\n      if (!this.jogActivo) return\n      this.jogActivo = false\n      this.cmd('ND')\n    },\n\n    irA() {\n      const v = k => Math.round(this.pct(Number(this.ir[k]) || 0))\n      this.cmd(`X=${v('x')};Y=${v('y')};Z=${v('z')};G=${v('g')}`)\n    },\n    tomarActual() {\n      this.ir = { x: Math.round(this.t.x), y: Math.round(this.t.y), z: Math.round(this.t.z), g: Math.round(this.t.g) }\n    },\n    enviarManual() {\n      const c = this.manual.trim()\n      if (!c) return\n      this.cmd(c)\n      this.manual = ''\n    },\n    borrarPrograma() {\n      if (window.confirm('¿Borrar TODO el programa seleccionado?')) this.cmd('DEL')\n    },\n\n    // ---------- orientación de la vista (se guarda en este navegador) ----------\n    guardarCfg() {\n      try {\n        localStorage.setItem('rb-cfg', JSON.stringify({\n          swapXY: this.swapXY, invX: this.invX, invY: this.invY, invZ: this.invZ, invG: this.invG,\n          modoG: this.modoG, rangoG: this.rangoG\n        }))\n      } catch (e) { /* sin almacenamiento: se ignora */ }\n    },\n    cargarCfg() {\n      try {\n        const c = JSON.parse(localStorage.getItem('rb-cfg') || 'null')\n        if (c) Object.assign(this, c)\n      } catch (e) { /* sin almacenamiento: se ignora */ }\n    }\n  }\n}\n</script>\n\n<style>\n.rb-root{--ink:#1b1d21;--mut:#5d6470;--line:#cfd5dd;--mark:#0b7285;--blue:#1e63e9;--ok:#1f9d55;--warn:#c76a00;--bad:#c62828;\n  font-family:system-ui,-apple-system,\"Segoe UI\",Roboto,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums;width:100%}\n.rb-top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}\n.rb-title{margin:0;font-size:1.15rem;font-weight:650;letter-spacing:.01em}\n.rb-chips{display:flex;flex-wrap:wrap;gap:6px}\n.rb-chip{font-size:.8rem;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:#fff}\n.rb-chip.ok{border-color:var(--ok);color:var(--ok)}\n.rb-chip.warn{border-color:var(--warn);color:var(--warn)}\n.rb-chip.off{color:var(--mut)}\n.rb-chip.alarm{background:var(--bad);border-color:var(--bad);color:#fff;font-weight:600}\n.rb-views{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;transition:opacity .3s}\n.rb-views.stale{opacity:.5}\n.rb-fig{margin:0;border:1px solid var(--line);background:#fff}\n.rb-svg{display:block;width:100%;height:auto}\n.rb-fig figcaption{font-size:.78rem;color:var(--mut);padding:6px 10px;border-top:1px solid var(--line)}\n.rb-panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px}\n.rb-sec{border:1px solid var(--line);background:#fff;padding:10px 12px}\n.rb-sec h3{margin:0 0 8px;font-size:.92rem;font-weight:650}\n.rb-sec h3:not(:first-child){margin-top:14px}\n.rb-axis{display:grid;grid-template-columns:96px 1fr 54px auto;gap:8px;align-items:center;margin-bottom:6px}\n.rb-axname{display:flex;flex-direction:column;line-height:1.1}\n.rb-axname span{font-size:.72rem;color:var(--mut)}\n.rb-bar{height:8px;background:#e8ecf1;position:relative}\n.rb-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--blue)}\n.rb-val{text-align:right;font-size:.9rem}\n.rb-jog{display:flex;gap:4px}\n.rb-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}\n.rb-btn{font:inherit;font-size:.85rem;padding:6px 10px;border:1px solid #9aa3af;background:#fff;color:var(--ink);cursor:pointer;border-radius:3px}\n.rb-btn:hover{background:#f0f3f7}\n.rb-btn:focus-visible,.rb-text:focus-visible,.rb-goto input:focus-visible{outline:2px solid var(--blue);outline-offset:1px}\n.rb-btn.hold{min-width:34px;touch-action:none;user-select:none;-webkit-user-select:none}\n.rb-btn.hold:active{background:var(--blue);color:#fff;border-color:var(--blue)}\n.rb-btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}\n.rb-btn.pri:hover{filter:brightness(1.08)}\n.rb-btn.bad{border-color:var(--bad);color:var(--bad)}\n.rb-btn.sel{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);font-weight:600}\n.rb-btn small{color:var(--mut);font-size:.75rem}\n.rb-goto{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}\n.rb-goto label{display:flex;flex-direction:column;font-size:.78rem;color:var(--mut);gap:2px}\n.rb-goto input,.rb-text{font:inherit;padding:5px 6px;border:1px solid #9aa3af;border-radius:3px;min-width:0;width:100%;box-sizing:border-box}\n.rb-text{flex:1}\n.rb-log{list-style:none;margin:10px 0 0;padding:0;font-size:.82rem;max-height:170px;overflow:auto;border-top:1px solid var(--line)}\n.rb-log li{padding:3px 0;border-bottom:1px dotted var(--line)}\n.rb-log time{color:var(--mut);margin-right:6px}\n.rb-log .mut{color:var(--mut)}\n.rb-cal{margin-top:12px;font-size:.84rem}\n.rb-cal summary{cursor:pointer;color:var(--mut)}\n.rb-cal label{display:block;margin:5px 0}\n.rb-cal select,.rb-num{font:inherit;padding:2px 4px;border:1px solid #9aa3af;border-radius:3px}\n.rb-num{width:64px}\n.rb-dial .rb-svg{max-width:260px;margin:0 auto}\n@media (prefers-reduced-motion: reduce){.rb-views{transition:none}}\n</style>\n",
+        "storeOutMessages": false,
+        "passthru": false,
+        "fwdInMessages": false,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 510,
+        "y": 120,
+        "wires": [
+            [
+                "rb_brain"
+            ]
+        ]
+    },
+    {
+        "id": "rb_nl",
+        "type": "function",
+        "z": "rb_tab",
+        "name": "Agregar \\n",
+        "func": "// El firmware lee comandos hasta el salto de línea: lo agregamos acá\nconst c = String(msg.payload).trim();\nif (!c) return null;\nmsg.payload = c + '\\n';\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 690,
+        "y": 120,
+        "wires": [
+            [
+                "rb_serial_out"
+            ]
+        ]
+    },
+    {
+        "id": "rb_serial_out",
+        "type": "serial out",
+        "z": "rb_tab",
+        "name": "Arduino",
+        "serial": "rb_serial_cfg",
+        "x": 860,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "rb_serial_cfg",
+        "type": "serial-port",
+        "name": "",
+        "serialport": "COM9",
+        "serialbaud": "115200",
+        "databits": "8",
+        "parity": "none",
+        "stopbits": "1",
+        "waitfor": "",
+        "newline": "\\n",
+        "bin": false,
+        "out": "char",
+        "addchar": "false",
+        "responsetimeout": 10000
+    },
+    {
+        "id": "rb_group",
+        "type": "ui-group",
+        "name": "Brazo",
+        "page": "rb_page",
+        "width": 12,
+        "height": 1,
+        "order": 1,
+        "showTitle": false,
+        "className": "",
+        "visible": true,
+        "disabled": false,
+        "groupType": "default"
+    },
+    {
+        "id": "rb_page",
+        "type": "ui-page",
+        "name": "Brazo",
+        "ui": "rb_base",
+        "path": "/brazo",
+        "icon": "home",
+        "layout": "grid",
+        "theme": "rb_theme",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": 0,
+                "cols": 3
+            },
+            {
+                "name": "Tablet",
+                "px": 576,
+                "cols": 6
+            },
+            {
+                "name": "Small Desktop",
+                "px": 768,
+                "cols": 9
+            },
+            {
+                "name": "Desktop",
+                "px": 1024,
+                "cols": 12
+            }
+        ],
+        "order": 1,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "rb_base",
+        "type": "ui-base",
+        "name": "Brazo robótico",
+        "path": "/robot",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "headerContent": "page",
+        "navigationStyle": "default",
+        "titleBarStyle": "default",
+        "showReconnectNotification": true,
+        "notificationDisplayTime": 1,
+        "showDisconnectNotification": true,
+        "allowInstall": false
+    },
+    {
+        "id": "rb_theme",
+        "type": "ui-theme",
+        "name": "Tema brazo",
+        "colors": {
+            "surface": "#ffffff",
+            "primary": "#1e63e9",
+            "bgPage": "#eef1f5",
+            "groupBg": "transparent",
+            "groupOutline": "transparent"
+        },
+        "sizes": {
+            "density": "default",
+            "pagePadding": "12px",
+            "groupGap": "12px",
+            "groupBorderRadius": "4px",
+            "widgetGap": "12px"
+        }
+    },
+    {
+        "id": "rb_s7cfg",
+        "type": "s7comm",
+        "ip": "192.168.0.60",
+        "port": "102",
+        "rack": "0",
+        "slot": "2",
+        "payload": [
+            {
+                "S7_Type": "M",
+                "S7_DBnum": "0",
+                "S7_Datatype": "I",
+                "S7_Offset": "1100",
+                "S7_BitOffset": "0",
+                "S7_Quantity": "11",
+                "S7_Name": "Orden"
+            },
+            {
+                "S7_Type": "M",
+                "S7_DBnum": "0",
+                "S7_Datatype": "X",
+                "S7_Offset": "1011",
+                "S7_BitOffset": "0",
+                "S7_Quantity": "1",
+                "S7_Name": "RutinaEnMarcha"
+            },
+            {
+                "S7_Type": "M",
+                "S7_DBnum": "0",
+                "S7_Datatype": "I",
+                "S7_Offset": "1102",
+                "S7_BitOffset": "0",
+                "S7_Quantity": "1",
+                "S7_Name": "AckId"
+            },
+            {
+                "S7_Type": "M",
+                "S7_DBnum": "0",
+                "S7_Datatype": "X",
+                "S7_Offset": "1104",
+                "S7_BitOffset": "0",
+                "S7_Quantity": "1",
+                "S7_Name": "RobotListo"
+            },
+            {
+                "S7_Type": "M",
+                "S7_DBnum": "0",
+                "S7_Datatype": "X",
+                "S7_Offset": "1104",
+                "S7_BitOffset": "1",
+                "S7_Quantity": "1",
+                "S7_Name": "RobotConectado"
+            },
+            {
+                "S7_Type": "M",
+                "S7_DBnum": "0",
+                "S7_Datatype": "X",
+                "S7_Offset": "1104",
+                "S7_BitOffset": "2",
+                "S7_Quantity": "1",
+                "S7_Name": "RobotGarraCerrada"
+            },
+            {
+                "S7_Type": "M",
+                "S7_DBnum": "0",
+                "S7_Datatype": "X",
+                "S7_Offset": "1104",
+                "S7_BitOffset": "3",
+                "S7_Quantity": "1",
+                "S7_Name": "FallaActiva"
+            },
+            {
+                "S7_Type": "M",
+                "S7_DBnum": "0",
+                "S7_Datatype": "I",
+                "S7_Offset": "1106",
+                "S7_BitOffset": "0",
+                "S7_Quantity": "1",
+                "S7_Name": "LatidoNR"
+            },
+            {
+                "S7_Type": "M",
+                "S7_DBnum": "0",
+                "S7_Datatype": "I",
+                "S7_Offset": "1108",
+                "S7_BitOffset": "0",
+                "S7_Quantity": "1",
+                "S7_Name": "FallaRobot"
+            },
+            {
+                "S7_Type": "M",
+                "S7_DBnum": "0",
+                "S7_Datatype": "I",
+                "S7_Offset": "1122",
+                "S7_BitOffset": "0",
+                "S7_Quantity": "1",
+                "S7_Name": "PosRealX"
+            },
+            {
+                "S7_Type": "M",
+                "S7_DBnum": "0",
+                "S7_Datatype": "I",
+                "S7_Offset": "1124",
+                "S7_BitOffset": "0",
+                "S7_Quantity": "1",
+                "S7_Name": "PosRealY"
+            },
+            {
+                "S7_Type": "M",
+                "S7_DBnum": "0",
+                "S7_Datatype": "I",
+                "S7_Offset": "1126",
+                "S7_BitOffset": "0",
+                "S7_Quantity": "1",
+                "S7_Name": "PosRealZ"
+            },
+            {
+                "S7_Type": "M",
+                "S7_DBnum": "0",
+                "S7_Datatype": "I",
+                "S7_Offset": "1128",
+                "S7_BitOffset": "0",
+                "S7_Quantity": "1",
+                "S7_Name": "PosRealG"
+            }
+        ]
+    },
+    {
+        "id": "rb_r_orden",
+        "type": "s7comm read",
+        "z": "rb_tab",
+        "connection": "rb_s7cfg",
+        "payload": "{\"S7_Type\": \"M\", \"S7_DBnum\": \"0\", \"S7_Datatype\": \"I\", \"S7_Offset\": \"1100\", \"S7_BitOffset\": \"0\", \"S7_Quantity\": \"11\", \"S7_Name\": \"Orden\"}",
+        "s7Name": "Orden",
+        "topic": "Orden",
+        "name": "PLC lee Orden",
+        "signalSetted": true,
+        "none": "false",
+        "repeat": "0.2",
+        "once": false,
+        "x": 130,
+        "y": 260,
+        "wires": [
+            [
+                "rb_brain"
+            ]
+        ]
+    },
+    {
+        "id": "rb_r_rut",
+        "type": "s7comm read",
+        "z": "rb_tab",
+        "connection": "rb_s7cfg",
+        "payload": "{\"S7_Type\": \"M\", \"S7_DBnum\": \"0\", \"S7_Datatype\": \"X\", \"S7_Offset\": \"1011\", \"S7_BitOffset\": \"0\", \"S7_Quantity\": \"1\", \"S7_Name\": \"RutinaEnMarcha\"}",
+        "s7Name": "RutinaEnMarcha",
+        "topic": "RutinaEnMarcha",
+        "name": "PLC lee RutinaEnMarcha",
+        "signalSetted": true,
+        "none": "false",
+        "repeat": "0.2",
+        "once": false,
+        "x": 130,
+        "y": 320,
+        "wires": [
+            [
+                "rb_brain"
+            ]
+        ]
+    },
+    {
+        "id": "rb_brain",
+        "type": "function",
+        "z": "rb_tab",
+        "name": "Cerebro PLC-Arduino",
+        "func": "// ===== Cerebro PLC <-> Arduino (nodos s7comm) =====\n// Entradas (se distinguen por su forma):\n//   topic 'tick'                 -> reloj de 100 ms (nodo inject \"Reloj 100 ms\"; antes no existia y el cerebro nunca corria onTick)\n//   payload string               -> comando del dashboard\n//   payload.type pos/garra/log   -> lineas del Arduino (nodo \"Parsear lineas\")\n//   payload.signal 'Orden'       -> lectura s7comm de %MW1100..%MW1120 (11 enteros, una sola lectura)\n//   payload.signal 'RutinaEnMarcha' -> lectura s7comm de %M1011.0\n// Salidas: 0 = texto al Arduino | 1 = dashboard | 2..12 = escrituras s7comm | 13 = sin uso\n// Codigos de falla que escribe en FallaRobot (%MW1108):\n//   24/25/26 final de carrera X/Y/Z | 30 no llego al destino | 31 jog invalido | 32 codigo de orden desconocido\n//   33 el Arduino rechazo la orden (pausado) | 34 GOTO mal formado | 35 el Arduino no confirmo el rearme\n// Codigo de orden 8 (CMD_REARME) -> manda REARME al Arduino (sale de programaPausado, ver Comunicacion.cpp)\n\n// ---- Ajustes ----\nconst TOL = 3;            // % de tolerancia para dar por llegado un GOTO\nconst T_ESTABLE = 1000;   // ms sin moverse = el movimiento termino\nconst T_MIN = 1000;       // ms minimos antes de dar por terminado un movimiento\nconst T_NOLLEGA = 4000;   // ms quieto y lejos del destino = falla 30\nconst T_GARRA = 2500;     // ms: si no llega \"GARRA,xxx\" se da la orden por hecha\nconst T_JOG = 1500;       // ms sin repeticion de jog desde el PLC = hombre muerto\nconst T_REARME = 3000;    // ms para que el Arduino confirme REARMADO\nconst T_ACK = 250;        // ms antes de escribir AckId (que RobotListo=0 llegue primero)\nconst JOG = ['X+', 'X-', 'Y+', 'Y-', 'Z+', 'Z-', 'G+', 'G-'];\nconst IDX = { AckId: 2, RobotListo: 3, RobotConectado: 4, RobotGarraCerrada: 5, FallaActiva: 6,\n              LatidoNR: 7, FallaRobot: 8, PosRealX: 9, PosRealY: 10, PosRealZ: 11, PosRealG: 12 };\n\nlet S = context.get('S');\nif (!S) {\n  S = { lastId: null, plc: {}, tx: [], act: null, jog: { on: false, param: 0, t: 0 },\n        pos: { x: 0, y: 0, z: 0, g: 0 }, tPosRx: 0, tMove: 0, wc: {}, tick: 0,\n        latido: 0, ackPend: null, tPosW: 0 };\n}\nconst now = Date.now();\nconst out = new Array(14).fill(null).map(() => []);\n\nconst w = (name, val, force) => {                    // escribir al PLC (solo si cambio)\n  if (typeof val === 'number') val = Math.round(val);\n  if (force || S.wc[name] !== val) { S.wc[name] = val; out[IDX[name]].push({ payload: { value: [val] } }); }\n};\nconst log = t => out[1].push({ payload: { type: 'log', text: t } });\nconst tx = (txt, urgent) => { if (urgent) S.tx.unshift(txt); else S.tx.push(txt); };\nconst done = () => { w('RobotListo', true, true); S.act = null; };\nconst falla = (cod, txt) => { w('FallaActiva', true, true); w('FallaRobot', cod, true); S.act = null; log(txt); };\n\n// ---------- 1. lineas del Arduino ----------\nfunction onSerial(p) {\n  if (p.type === 'pos') {\n    const n = { x: p.x, y: p.y, z: p.z, g: p.g };\n    if (Math.abs(n.x - S.pos.x) >= 1 || Math.abs(n.y - S.pos.y) >= 1 ||\n        Math.abs(n.z - S.pos.z) >= 1 || Math.abs(n.g - S.pos.g) >= 1) S.tMove = now;\n    S.pos = n; S.tPosRx = now;\n  } else if (p.type === 'garra') {\n    w('RobotGarraCerrada', !!p.cerrada);\n    if (S.act && (S.act.code === 3 || S.act.code === 4) && p.cerrada === (S.act.code === 4)) done();\n  } else if (p.type === 'log') {\n    if (p.text === '24' || p.text === '25' || p.text === '26') {     // finales de carrera X / Y / Z\n      S.jog.on = false; S.tx.length = 0;                              // el Arduino ya paro: no mandar mas ordenes viejas\n      falla(+p.text, 'Final de carrera ' + ({ '24': 'X', '25': 'Y', '26': 'Z' })[p.text]);\n    } else if (p.text === 'REARMADO') {\n      if (S.act && S.act.code === 8) { log('Arduino rearmado'); done(); }\n    } else if (p.text === 'ERR_PAUSADO') {                           // no pisar el codigo del final de carrera\n      S.jog.on = false;\n      if (!S.wc['FallaActiva']) falla(33, 'El Arduino esta pausado: hace falta rearmar');\n    } else if (p.text === 'ERR_GOTO') {\n      falla(34, 'El Arduino no entendio la orden de posicion');\n    }\n  }\n}\n\n// ---------- 2. lectura del PLC ----------\nfunction onPlc(p) {\n  if (p.error !== 0 || p.value === null || p.value === undefined) return;      // lectura fallida\n  if (p.signal === 'RutinaEnMarcha') { S.plc.RutinaEnMarcha = !!p.value[0]; return; }\n  if (p.signal !== 'Orden' || !Array.isArray(p.value) || p.value.length < 11) return;\n  // [0]=CmdId [1]=AckId [2]=bits [3]=Latido [4]=Falla [5]=CmdCode [6]=CmdParam [7..10]=CmdX..G\n  const v = p.value;\n  const o = { id: v[0], code: v[5], param: v[6], x: v[7], y: v[8], z: v[9], g: v[10] };\n  if (S.lastId === null) { S.lastId = o.id; return; }              // al arrancar no repite ordenes viejas\n  if (o.id === S.lastId) return;\n  S.lastId = o.id;\n\n  if (o.code === 5 && S.jog.on && S.jog.param === o.param) {      // repeticion de jog: solo refresca\n    S.jog.t = now; S.ackPend = { id: o.id, at: now + T_ACK }; return;\n  }\n  S.act = null;\n  w('RobotListo', false, true); w('FallaActiva', false, true); w('FallaRobot', 0, true);\n\n  switch (o.code) {\n    case 1:\n      tx('X=' + o.x + ';Y=' + o.y + ';Z=' + o.z + ';G=' + o.g);\n      S.act = { code: 1, t: now, target: { x: o.x, y: o.y, z: o.z, g: o.g } };\n      S.jog.on = false; log('PLC: ir a X' + o.x + ' Y' + o.y + ' Z' + o.z + ' G' + o.g); break;\n    case 2: tx('H');   S.act = { code: 2, t: now }; S.jog.on = false; log('PLC: home'); break;\n    case 3: tx('G_A'); S.act = { code: 3, t: now }; log('PLC: abrir garra'); break;\n    case 4: tx('G_C'); S.act = { code: 4, t: now }; log('PLC: cerrar garra'); break;\n    case 5: {\n      const c = JOG[o.param - 1];\n      if (!c) { falla(31, 'PLC: jog invalido ' + o.param); break; }\n      tx(c, true); S.jog = { on: true, param: o.param, t: now }; break;\n    }\n    case 8:\n      tx('REARME', true); S.act = { code: 8, t: now }; S.jog.on = false; log('PLC: rearme'); break;\n    case 6: case 7:\n      tx('ND', true); S.jog.on = false; log(o.code === 7 ? 'PLC: paro' : 'PLC: fin de jog'); break;\n    default: falla(32, 'PLC: codigo de orden desconocido ' + o.code);\n  }\n  S.ackPend = { id: o.id, at: now + T_ACK };                      // AckId SIEMPRE al ultimo\n}\n\n// ---------- 3. dashboard ----------\nfunction onDash(c) {\n  c = c.trim(); if (!c) return;\n  if (S.plc.RutinaEnMarcha) { log('Dashboard bloqueado: hay una rutina del PLC en marcha'); return; }\n  tx(c, c === 'ND');\n}\n\n// ---------- 4. reloj ----------\nfunction evalAct() {\n  const a = S.act, dt = now - a.t;\n  if (a.code === 8) {                                            // rearme: esperar la linea REARMADO\n    if (dt > T_REARME) falla(35, 'El Arduino no confirmo el rearme');\n    return;\n  }\n  if (a.code === 3 || a.code === 4) {\n    if (dt > T_GARRA) { log('Garra sin confirmacion: se da por hecha'); done(); }\n    return;\n  }\n  if (S.tPosRx < a.t || dt < T_MIN) return;\n  const quieto = now - Math.max(S.tMove, a.t);\n  if (quieto < T_ESTABLE) return;\n  if (a.code === 2) { done(); return; }\n  const t = a.target, off = Math.max(Math.abs(S.pos.x - t.x), Math.abs(S.pos.y - t.y),\n                                      Math.abs(S.pos.z - t.z), Math.abs(S.pos.g - t.g));\n  if (off <= TOL) done();\n  else if (quieto >= T_NOLLEGA) falla(30, 'El robot se detuvo lejos del destino (' + off + '%)');\n}\nfunction onTick() {\n  S.tick++;\n  if (S.tx.length) out[0].push({ payload: S.tx.shift() });       // un texto por tick: no inunda el Serial\n  if (S.ackPend && now >= S.ackPend.at) { w('AckId', S.ackPend.id, true); S.ackPend = null; }\n  if (S.jog.on && now - S.jog.t > T_JOG) {                        // hombre muerto\n    S.tx.unshift('ND'); S.jog.on = false; log('Jog cortado: el PLC dejo de repetirlo');\n  }\n  w('RobotConectado', (now - S.tPosRx) < 3000);\n  if (S.act) evalAct();\n  if (S.tick % 10 === 0) { S.latido = (S.latido % 30000) + 1; w('LatidoNR', S.latido, true); }\n  if (now - S.tPosW >= 200) {\n    w('PosRealX', S.pos.x); w('PosRealY', S.pos.y); w('PosRealZ', S.pos.z); w('PosRealG', S.pos.g);\n    S.tPosW = now;\n  }\n  if (S.tick % 50 === 0) { for (const k in S.wc) w(k, S.wc[k], true); }   // refresco cada 5 s\n}\n\nconst p = msg.payload;\nif (msg.topic === 'tick') onTick();\nelse if (typeof p === 'string') onDash(p);\nelse if (p && p.type) onSerial(p);\nelse if (p && p.signal) onPlc(p);\n\ncontext.set('S', S);\nreturn out.map(a => a.length ? a : null);\n",
+        "outputs": 14,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "// reloj interno: cada 100 ms manda un 'tick' por la ultima salida (vuelve a entrar al mismo nodo)\ncontext.set('S', null);\nconst vacio = new Array(14).fill(null);\nconst iv = setInterval(() => {\n  const m = vacio.slice(); m[13] = { topic: 'tick' };\n  node.send(m);\n}, 100);\ncontext.set('iv', iv);",
+        "finalize": "clearInterval(context.get('iv'));",
+        "libs": [],
+        "x": 430,
+        "y": 290,
+        "wires": [
+            [
+                "rb_nl"
+            ],
+            [
+                "rb_ui"
+            ],
+            [
+                "rb_w_AckId"
+            ],
+            [
+                "rb_w_RobotListo"
+            ],
+            [
+                "rb_w_RobotConectado"
+            ],
+            [
+                "rb_w_RobotGarraCerrada"
+            ],
+            [
+                "rb_w_FallaActiva"
+            ],
+            [
+                "rb_w_LatidoNR"
+            ],
+            [
+                "rb_w_FallaRobot"
+            ],
+            [
+                "rb_w_PosRealX"
+            ],
+            [
+                "rb_w_PosRealY"
+            ],
+            [
+                "rb_w_PosRealZ"
+            ],
+            [
+                "rb_w_PosRealG"
+            ],
+            []
+        ]
+    },
+    {
+        "id": "rb_w_AckId",
+        "type": "s7comm write",
+        "z": "rb_tab",
+        "connection": "rb_s7cfg",
+        "payload": "{\"S7_Type\": \"M\", \"S7_DBnum\": \"0\", \"S7_Datatype\": \"I\", \"S7_Offset\": \"1102\", \"S7_BitOffset\": \"0\", \"S7_Quantity\": \"1\", \"S7_Name\": \"AckId\"}",
+        "s7Name": "AckId",
+        "topic": "AckId",
+        "name": "PLC escribe AckId",
+        "signalSetted": true,
+        "x": 760,
+        "y": 200,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "rb_w_RobotListo",
+        "type": "s7comm write",
+        "z": "rb_tab",
+        "connection": "rb_s7cfg",
+        "payload": "{\"S7_Type\": \"M\", \"S7_DBnum\": \"0\", \"S7_Datatype\": \"X\", \"S7_Offset\": \"1104\", \"S7_BitOffset\": \"0\", \"S7_Quantity\": \"1\", \"S7_Name\": \"RobotListo\"}",
+        "s7Name": "RobotListo",
+        "topic": "RobotListo",
+        "name": "PLC escribe RobotListo",
+        "signalSetted": true,
+        "x": 760,
+        "y": 234,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "rb_w_RobotConectado",
+        "type": "s7comm write",
+        "z": "rb_tab",
+        "connection": "rb_s7cfg",
+        "payload": "{\"S7_Type\": \"M\", \"S7_DBnum\": \"0\", \"S7_Datatype\": \"X\", \"S7_Offset\": \"1104\", \"S7_BitOffset\": \"1\", \"S7_Quantity\": \"1\", \"S7_Name\": \"RobotConectado\"}",
+        "s7Name": "RobotConectado",
+        "topic": "RobotConectado",
+        "name": "PLC escribe RobotConectado",
+        "signalSetted": true,
+        "x": 760,
+        "y": 268,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "rb_w_RobotGarraCerrada",
+        "type": "s7comm write",
+        "z": "rb_tab",
+        "connection": "rb_s7cfg",
+        "payload": "{\"S7_Type\": \"M\", \"S7_DBnum\": \"0\", \"S7_Datatype\": \"X\", \"S7_Offset\": \"1104\", \"S7_BitOffset\": \"2\", \"S7_Quantity\": \"1\", \"S7_Name\": \"RobotGarraCerrada\"}",
+        "s7Name": "RobotGarraCerrada",
+        "topic": "RobotGarraCerrada",
+        "name": "PLC escribe RobotGarraCerrada",
+        "signalSetted": true,
+        "x": 760,
+        "y": 302,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "rb_w_FallaActiva",
+        "type": "s7comm write",
+        "z": "rb_tab",
+        "connection": "rb_s7cfg",
+        "payload": "{\"S7_Type\": \"M\", \"S7_DBnum\": \"0\", \"S7_Datatype\": \"X\", \"S7_Offset\": \"1104\", \"S7_BitOffset\": \"3\", \"S7_Quantity\": \"1\", \"S7_Name\": \"FallaActiva\"}",
+        "s7Name": "FallaActiva",
+        "topic": "FallaActiva",
+        "name": "PLC escribe FallaActiva",
+        "signalSetted": true,
+        "x": 760,
+        "y": 336,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "rb_w_LatidoNR",
+        "type": "s7comm write",
+        "z": "rb_tab",
+        "connection": "rb_s7cfg",
+        "payload": "{\"S7_Type\": \"M\", \"S7_DBnum\": \"0\", \"S7_Datatype\": \"I\", \"S7_Offset\": \"1106\", \"S7_BitOffset\": \"0\", \"S7_Quantity\": \"1\", \"S7_Name\": \"LatidoNR\"}",
+        "s7Name": "LatidoNR",
+        "topic": "LatidoNR",
+        "name": "PLC escribe LatidoNR",
+        "signalSetted": true,
+        "x": 760,
+        "y": 370,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "rb_w_FallaRobot",
+        "type": "s7comm write",
+        "z": "rb_tab",
+        "connection": "rb_s7cfg",
+        "payload": "{\"S7_Type\": \"M\", \"S7_DBnum\": \"0\", \"S7_Datatype\": \"I\", \"S7_Offset\": \"1108\", \"S7_BitOffset\": \"0\", \"S7_Quantity\": \"1\", \"S7_Name\": \"FallaRobot\"}",
+        "s7Name": "FallaRobot",
+        "topic": "FallaRobot",
+        "name": "PLC escribe FallaRobot",
+        "signalSetted": true,
+        "x": 760,
+        "y": 404,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "rb_w_PosRealX",
+        "type": "s7comm write",
+        "z": "rb_tab",
+        "connection": "rb_s7cfg",
+        "payload": "{\"S7_Type\": \"M\", \"S7_DBnum\": \"0\", \"S7_Datatype\": \"I\", \"S7_Offset\": \"1122\", \"S7_BitOffset\": \"0\", \"S7_Quantity\": \"1\", \"S7_Name\": \"PosRealX\"}",
+        "s7Name": "PosRealX",
+        "topic": "PosRealX",
+        "name": "PLC escribe PosRealX",
+        "signalSetted": true,
+        "x": 760,
+        "y": 438,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "rb_w_PosRealY",
+        "type": "s7comm write",
+        "z": "rb_tab",
+        "connection": "rb_s7cfg",
+        "payload": "{\"S7_Type\": \"M\", \"S7_DBnum\": \"0\", \"S7_Datatype\": \"I\", \"S7_Offset\": \"1124\", \"S7_BitOffset\": \"0\", \"S7_Quantity\": \"1\", \"S7_Name\": \"PosRealY\"}",
+        "s7Name": "PosRealY",
+        "topic": "PosRealY",
+        "name": "PLC escribe PosRealY",
+        "signalSetted": true,
+        "x": 760,
+        "y": 472,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "rb_w_PosRealZ",
+        "type": "s7comm write",
+        "z": "rb_tab",
+        "connection": "rb_s7cfg",
+        "payload": "{\"S7_Type\": \"M\", \"S7_DBnum\": \"0\", \"S7_Datatype\": \"I\", \"S7_Offset\": \"1126\", \"S7_BitOffset\": \"0\", \"S7_Quantity\": \"1\", \"S7_Name\": \"PosRealZ\"}",
+        "s7Name": "PosRealZ",
+        "topic": "PosRealZ",
+        "name": "PLC escribe PosRealZ",
+        "signalSetted": true,
+        "x": 760,
+        "y": 506,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "rb_w_PosRealG",
+        "type": "s7comm write",
+        "z": "rb_tab",
+        "connection": "rb_s7cfg",
+        "payload": "{\"S7_Type\": \"M\", \"S7_DBnum\": \"0\", \"S7_Datatype\": \"I\", \"S7_Offset\": \"1128\", \"S7_BitOffset\": \"0\", \"S7_Quantity\": \"1\", \"S7_Name\": \"PosRealG\"}",
+        "s7Name": "PosRealG",
+        "topic": "PosRealG",
+        "name": "PLC escribe PosRealG",
+        "signalSetted": true,
+        "x": 760,
+        "y": 540,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "rb_page_h",
+        "type": "ui-page",
+        "name": "Históricos",
+        "ui": "rb_base",
+        "path": "/historicos",
+        "icon": "chart-line",
+        "layout": "grid",
+        "theme": "rb_theme",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": 0,
+                "cols": 3
+            },
+            {
+                "name": "Tablet",
+                "px": 576,
+                "cols": 6
+            },
+            {
+                "name": "Small Desktop",
+                "px": 768,
+                "cols": 9
+            },
+            {
+                "name": "Desktop",
+                "px": 1024,
+                "cols": 12
+            }
+        ],
+        "order": 2,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "rb_group_h",
+        "type": "ui-group",
+        "name": "Posición en el tiempo",
+        "page": "rb_page_h",
+        "width": 12,
+        "height": 1,
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": true,
+        "disabled": false,
+        "groupType": "default"
+    },
+    {
+        "id": "rb_hist",
+        "type": "function",
+        "z": "rb_tab",
+        "name": "Historial XYZG",
+        "func": "// Historial de posiciones: toma las lineas POS del Arduino y alimenta 4 graficos (X, Y, Z, G)\n// Muestrea como maximo cada 500 ms para no llenar el grafico de puntos.\nconst p = msg.payload;\nif (!p || p.type !== 'pos') return null;\nconst now = Date.now();\nif (now - (context.get('t') || 0) < 500) return null;\ncontext.set('t', now);\nreturn [\n  { topic: 'X', payload: p.x },\n  { topic: 'Y', payload: p.y },\n  { topic: 'Z', payload: p.z },\n  { topic: 'G', payload: p.g }\n];",
+        "outputs": 4,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 430,
+        "y": 420,
+        "wires": [
+            [
+                "rb_ch_x"
+            ],
+            [
+                "rb_ch_y"
+            ],
+            [
+                "rb_ch_z"
+            ],
+            [
+                "rb_ch_g"
+            ]
+        ]
+    },
+    {
+        "id": "rb_ch_x",
+        "type": "ui-chart",
+        "z": "rb_tab",
+        "group": "rb_group_h",
+        "name": "Historial X",
+        "label": "X (lateral) · %",
+        "order": 1,
+        "chartType": "line",
+        "category": "topic",
+        "categoryType": "msg",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "%",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "0",
+        "ymax": "100",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "false",
+        "pointRadius": 0,
+        "showLegend": false,
+        "removeOlder": 30,
+        "removeOlderUnit": "60",
+        "removeOlderPoints": "3600",
+        "colors": [
+            "#1e63e9"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 6,
+        "height": 6,
+        "className": "",
+        "interpolation": "linear",
+        "x": 700,
+        "y": 380,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "rb_ch_y",
+        "type": "ui-chart",
+        "z": "rb_tab",
+        "group": "rb_group_h",
+        "name": "Historial Y",
+        "label": "Y (profundidad) · %",
+        "order": 2,
+        "chartType": "line",
+        "category": "topic",
+        "categoryType": "msg",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "%",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "0",
+        "ymax": "100",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "false",
+        "pointRadius": 0,
+        "showLegend": false,
+        "removeOlder": 30,
+        "removeOlderUnit": "60",
+        "removeOlderPoints": "3600",
+        "colors": [
+            "#2fae5c"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 6,
+        "height": 6,
+        "className": "",
+        "interpolation": "linear",
+        "x": 700,
+        "y": 420,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "rb_ch_z",
+        "type": "ui-chart",
+        "z": "rb_tab",
+        "group": "rb_group_h",
+        "name": "Historial Z",
+        "label": "Z (altura) · %",
+        "order": 3,
+        "chartType": "line",
+        "category": "topic",
+        "categoryType": "msg",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "%",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "0",
+        "ymax": "100",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "false",
+        "pointRadius": 0,
+        "showLegend": false,
+        "removeOlder": 30,
+        "removeOlderUnit": "60",
+        "removeOlderPoints": "3600",
+        "colors": [
+            "#ee7a1a"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 6,
+        "height": 6,
+        "className": "",
+        "interpolation": "linear",
+        "x": 700,
+        "y": 460,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "rb_ch_g",
+        "type": "ui-chart",
+        "z": "rb_tab",
+        "group": "rb_group_h",
+        "name": "Historial G",
+        "label": "G (ángulo de garra) · %",
+        "order": 4,
+        "chartType": "line",
+        "category": "topic",
+        "categoryType": "msg",
+        "xAxisLabel": "",
+        "xAxisProperty": "",
+        "xAxisPropertyType": "timestamp",
+        "xAxisType": "time",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "%",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "0",
+        "ymax": "100",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "false",
+        "pointRadius": 0,
+        "showLegend": false,
+        "removeOlder": 30,
+        "removeOlderUnit": "60",
+        "removeOlderPoints": "3600",
+        "colors": [
+            "#a347e1"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 6,
+        "height": 6,
+        "className": "",
+        "interpolation": "linear",
+        "x": 700,
+        "y": 500,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "rb_tick",
+        "type": "inject",
+        "z": "rb_tab",
+        "name": "Reloj 100 ms",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "0.1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": "2",
+        "topic": "tick",
+        "payload": "",
+        "payloadType": "date",
+        "x": 120,
+        "y": 290,
+        "wires": [
+            [
+                "rb_brain"
+            ]
+        ]
+    }
+]
