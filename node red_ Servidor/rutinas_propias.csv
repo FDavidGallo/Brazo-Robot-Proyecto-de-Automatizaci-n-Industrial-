@@ -1,0 +1,4 @@
+﻿rutina;paso;x;y;z;g;garra;pausa_ms
+Ejemplo (ajustar posiciones);1;40;40;50;50;;0
+Ejemplo (ajustar posiciones);2;40;40;30;50;C;500
+Ejemplo (ajustar posiciones);3;60;40;50;50;A;500

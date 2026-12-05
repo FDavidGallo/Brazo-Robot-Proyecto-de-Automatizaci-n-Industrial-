@@ -1,0 +1,7 @@
+<?xml version="1.0" standalone="no"?>
+<?xml-stylesheet type='text/xsl' href='MassDataHandlerLogFile.xsl'?>
+<LogFile titleName="Alarmas Log_1.xml" projectName="C:\Users\Neri\Desktop\Proyecto\Alarmas\Alarmas.xlsx" typeText="Tipo" messageText="Mensaje" timeText="Tiempo">
+  <LogEntry type="Information" dateTime="5:30:25">
+    <Message>Importación finalizada: 32 avisos de bit; 0 avisos analógicos</Message>
+  </LogEntry>
+</LogFile>

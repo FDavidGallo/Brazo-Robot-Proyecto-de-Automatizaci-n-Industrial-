@@ -1,0 +1,20 @@
+þÿÿÿÐ###id###VisulizationRootBrowsableId###TargetIdNameText.0Text.1
+AlarmClass-###SearchableNonTechnicalFieldNamesOfDocument###ParentIds###ImmediateParentId###ReferenceFieldIdsAcknowledgementGroupTextInvalidAttempts	ValidDaysWarningDaysGenerationsMinNumPsswd
+ServerName
+PortNumberWindowsDomainStationNamePartnerNameNodeNameDisplayNameAcknowledgementModelIdEmailAddressAcknowledgedText
+ComingText	GoingTextCommonAlarmClassAcknowledgementBitAddress
+TriggerTag	AlarmTextPlcAcknowledgementBitAddressTriggerBitAddress###SearchFilterIdsSizeTypeCommunicationTypeTagTagDataTypeDefaultValueInfoText	CycleUnit	CycleTimeTextCommentNumber	ShortName
+LogoutTimePictureTitleLanguageVersion###UpdatableParentIdInterfaceMember_NameInterfaceMember_DatatypeInterfaceMember_ValueInterfaceMember_CommentNetwork titleNetwork commentLADFBD CodeSTL CodeSCL CodeAuthorFamilyUser-defined IDInstance DBNameInFunctionalViewNameInDBFullNameInDBDatatypeAddress	BackColor	GridColorTemplate
+AppearanceFlashingLayerSelectionBackColorSelectionForeColorTableBackColor	TableFontTableForeColorTableGridlineColorTableHeaderBackColorTableHeaderFontTableHeaderForeColorViewType	EdgeStyle
+FocusColorFont	ForeColorHorizontalAlignmentModeTextOffTextOnVerticalAlignment	FunctionsAlarmSourceButtonBarStyleColumnTextAckGroupColumnTextAlarmStateColumnTextAlarmTextColumnTextClassNameColumnTextDateColumnTextDeviceColumnTextDiagnosableColumnTextNumberColumnTextTime
+FilterTextGridlineColorSortByTimeDirectionAuthorizationUITypeEditorBitPositionUITypeEditorTagExpressionUITypeEditorStartvalueUITypeEditorEndvalueRangeFromToAboveUpperLimitColorBackFillStyleBelowLowerLimitColorBorderColorTextListPropertyNameTagValueForPropertyTagPageTextOrientationCaptionAdaptPicture
+AutoSizingTransparentColorTagAddressPanelInfoAddressAccessModeAcquisitionTriggerModeAcquisitionCycleDataTypeCoding
+ConnectionPlcNameControllerTag	JobNumber
+StartValueBorderBackColorPictureListScrollBarOrientationEvenRowBackColorSelectBackColorSelectForeColorUITypeEditorXPosStartUITypeEditorXPosEndUITypeEditorYPosStartUITypeEditorYPosEnd
+DataFormatFormatPatternProcessValueUnitLineEndShapeStyleColorEndStyle	FillStyle
+StartStyleStyleButtonBackColorButtonBackFillStyleButtonBorderBackColorButtonBorderColorButtonEdgeStyleButtonFirstGradientColorButtonMiddleGradientColorButtonSecondGradientColorTableEvenRowBackColorTableHeaderBackFillStyleTableHeaderBorderBackColorTableHeaderBorderColorTableHeaderEdgeStyleTableHeaderFirstGradientColorTableHeaderMiddleGradientColorTableHeaderSecondGradientColorConfirmationTypeFirstGradientColorHorizontalPictureAlignmentMiddleGradientColorPictureAutoSizing	PictureOnSecondGradientColorVerticalPictureAlignment
+LineColor1
+LineColor2OperatableAreaColor
+Visibility###ReconstitutionDataIDAssociatedCultureFieldIdAssociatedProjectVersion!AssociatedIndexDataVersionFieldId,AssociatedTechnicalFieldNamesHashCodeFieldId-AssociatedTechnicalFieldContentVersionFieldIdIndexAtomStoreValueComboboxFontDataRecordNameCaptionDataRecordNrCaptionEntryNameCaption
+HeaderFontRecipeNameCaptionRecipeNrCaption
+SimpleViewStatuslineFontValueCaption

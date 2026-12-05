@@ -1,0 +1,13 @@
+<?xml version="1.0" standalone="no"?>
+<?xml-stylesheet type='text/xsl' href='MassDataHandlerLogFile.xsl'?>
+<LogFile titleName="TIAProjectTexts.xml" projectName="C:\Users\nalbert\Desktop\TIAProjectTexts.xlsx" typeText="Tipo" messageText="Mensaje" timeText="Tiempo">
+  <LogEntry type="Information" dateTime="19:49:52">
+    <Message>Importación de texto iniciada.</Message>
+  </LogEntry>
+  <LogEntry type="Warning" dateTime="19:49:52">
+    <Message>El texto de la línea 2 con la ID interna 6/GQkmNzF0bV8vwANhJ+H2XqWCDbiJXB6i/xwR6MEZ5lz4tmkcZmohM9XNFk/nFVjMpggOAHNHYOQoBfbrUirAtAF7DrIWQiaijCEVwKua/fGPhdns1Z1rj6m+P8Kt3Xs/hWd5Mqv/4+cLYmPbQ7kGhC+sEkDSvv1yvCKkAsc1BsxYbEOHP8R6nnofTaPx0O/Q1vZkswsUAVOaBESRkYMnUWn8/jR+jg5zTTO1ua18dQQG61L2A9hV5AT+Qby1am ' difiere en el proyecto de origen 'Conjunto destiladora-fermentador' y en el proyecto actual 'brazo'.</Message>
+  </LogEntry>
+  <LogEntry type="Warning" dateTime="19:49:53">
+    <Message>Importación de texto finalizada con advertencias.</Message>
+  </LogEntry>
+</LogFile>
